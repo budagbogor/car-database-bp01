@@ -24,9 +24,120 @@ function requireAdmin(req, res, next) {
   next();
 }
 
+// ── Helper: canonical model grouping ──────────────────────────────────────────
+function canonicalModel(model, merek) {
+  let s = (model || '').trim();
+  const clean = s.replace(/^(All New|Grand New|The New|New|All-New)\s+/i, '');
+
+  if (merek === 'TOYOTA') {
+    if (/avanza/i.test(clean)) return 'Avanza';
+    if (/veloz/i.test(clean)) return 'Veloz';
+    if (/innova/i.test(clean)) return 'Innova';
+    if (/kijang/i.test(clean)) return 'Kijang';
+    if (/camry/i.test(clean)) return 'Camry';
+    if (/corolla/i.test(clean)) return 'Corolla';
+    if (/fortuner/i.test(clean)) return 'Fortuner';
+    if (/hilux/i.test(clean)) return 'Hilux';
+    if (/alphard|vellfire/i.test(clean)) return 'Alphard / Vellfire';
+    if (/yaris/i.test(clean)) return 'Yaris';
+    if (/agya/i.test(clean)) return 'Agya';
+    if (/calya/i.test(clean)) return 'Calya';
+    if (/rush/i.test(clean)) return 'Rush';
+    if (/raize/i.test(clean)) return 'Raize';
+    if (/vios|limo/i.test(clean)) return 'Vios';
+    if (/land cruiser/i.test(clean)) return 'Land Cruiser';
+    if (/hiace|hi ace/i.test(clean)) return 'HiAce';
+    if (/sienta/i.test(clean)) return 'Sienta';
+    if (/voxy/i.test(clean)) return 'Voxy';
+    if (/c-hr/i.test(clean)) return 'C-HR';
+    if (/bz4x/i.test(clean)) return 'bZ4X';
+  }
+  if (merek === 'HONDA') {
+    if (/brio/i.test(clean)) return 'Brio';
+    if (/br-v/i.test(clean)) return 'BR-V';
+    if (/hr-v/i.test(clean)) return 'HR-V';
+    if (/cr-v/i.test(clean)) return 'CR-V';
+    if (/wr-v/i.test(clean)) return 'WR-V';
+    if (/city/i.test(clean)) return 'City';
+    if (/civic/i.test(clean)) return 'Civic';
+    if (/accord/i.test(clean)) return 'Accord';
+    if (/jazz/i.test(clean)) return 'Jazz';
+    if (/mobilio/i.test(clean)) return 'Mobilio';
+    if (/freed/i.test(clean)) return 'Freed';
+    if (/odyssey/i.test(clean)) return 'Odyssey';
+  }
+  if (merek === 'MITSUBISHI') {
+    if (/xpander/i.test(clean)) return 'Xpander';
+    if (/pajero/i.test(clean)) return 'Pajero / Pajero Sport';
+    if (/triton|strada/i.test(clean)) return 'Triton';
+    if (/outlander/i.test(clean)) return 'Outlander';
+    if (/colt l300|l300/i.test(clean)) return 'Colt L300';
+    if (/colt t120/i.test(clean)) return 'Colt T120';
+    if (/canter|colt diesel/i.test(clean)) return 'Canter / Colt Diesel';
+    if (/destinator/i.test(clean)) return 'Destinator';
+    if (/eclipse/i.test(clean)) return 'Eclipse Cross';
+    if (/mirage/i.test(clean)) return 'Mirage';
+    if (/xforce|x force/i.test(clean)) return 'Xforce';
+    if (/lancer/i.test(clean)) return 'Lancer';
+  }
+  if (merek === 'DAIHATSU') {
+    if (/xenia/i.test(clean)) return 'Xenia';
+    if (/terios/i.test(clean)) return 'Terios';
+    if (/sigra/i.test(clean)) return 'Sigra';
+    if (/ayla/i.test(clean)) return 'Ayla';
+    if (/rocky/i.test(clean)) return 'Rocky';
+    if (/gran max/i.test(clean)) return 'Gran Max';
+    if (/luxio/i.test(clean)) return 'Luxio';
+    if (/sirion/i.test(clean)) return 'Sirion';
+    if (/taruna/i.test(clean)) return 'Taruna';
+    if (/taft|feroza/i.test(clean)) return 'Taft / Feroza';
+  }
+  if (merek === 'SUZUKI') {
+    if (/ertiga/i.test(clean)) return 'Ertiga';
+    if (/xl7/i.test(clean)) return 'XL7';
+    if (/baleno/i.test(clean)) return 'Baleno';
+    if (/jimny/i.test(clean)) return 'Jimny';
+    if (/ignis/i.test(clean)) return 'Ignis';
+    if (/swift/i.test(clean)) return 'Swift';
+    if (/s-presso/i.test(clean)) return 'S-Presso';
+    if (/apv/i.test(clean)) return 'APV';
+    if (/carry/i.test(clean)) return 'Carry';
+    if (/karimun/i.test(clean)) return 'Karimun';
+    if (/vitara|escudo/i.test(clean)) return 'Vitara / Escudo';
+    if (/sx4/i.test(clean)) return 'SX4';
+    if (/fronx/i.test(clean)) return 'Fronx';
+  }
+  if (merek === 'HYUNDAI') {
+    if (/ioniq 5/i.test(clean)) return 'Ioniq 5';
+    if (/ioniq 6/i.test(clean)) return 'Ioniq 6';
+    if (/ioniq/i.test(clean)) return 'Ioniq';
+    if (/kona/i.test(clean)) return 'Kona';
+    if (/creta/i.test(clean)) return 'Creta';
+    if (/stargazer/i.test(clean)) return 'Stargazer';
+    if (/santa fe|santafe/i.test(clean)) return 'Santa Fe';
+    if (/palisade/i.test(clean)) return 'Palisade';
+    if (/staria/i.test(clean)) return 'Staria';
+    if (/h-1|starex/i.test(clean)) return 'H-1';
+  }
+  if (merek === 'WULING') {
+    if (/air ev/i.test(clean)) return 'Air EV';
+    if (/binguo/i.test(clean)) return 'Binguo EV';
+    if (/cloud/i.test(clean)) return 'Cloud EV';
+    if (/almaz/i.test(clean)) return 'Almaz';
+    if (/alvez|alves/i.test(clean)) return 'Alvez';
+    if (/cortez/i.test(clean)) return 'Cortez';
+    if (/confero/i.test(clean)) return 'Confero';
+    if (/formo/i.test(clean)) return 'Formo';
+  }
+
+  let base = clean.split(/[\(\/]/)[0].trim();
+  base = base.replace(/\s+\d+(\.\d+)?.*$/, '').trim();
+  return base || clean.split(' ')[0] || s;
+}
+
 // ── Helper: build WHERE clause dari query params ──────────────────────────────
-const DESC_BENSIN   = 'Bensin (MPI / VVT-i / Dual VVT / Skyactiv-G / i-VTEC / VVT / DVVT)';
-const DESC_DIESEL   = 'Diesel (CRDi / Common Rail / DDiS / dCi / CDTi / Turbo Diesel / Direct Injection)';
+const DESC_BENSIN   = 'Bensin';
+const DESC_DIESEL   = 'Diesel';
 const DESC_HYBRID   = 'Bensin + Listrik (Hybrid HEV / PHEV)';
 const DESC_LISTRIK  = 'Listrik (BEV)';
 
@@ -46,24 +157,41 @@ function buildFilter(query) {
     const f = query.fuel.toLowerCase();
     if (f === 'bensin') {
       conditions.push(`bahan_bakar = $${idx++}`);
-      values.push(DESC_BENSIN);
+      values.push('Bensin');
     } else if (f === 'diesel') {
       conditions.push(`bahan_bakar = $${idx++}`);
-      values.push(DESC_DIESEL);
+      values.push('Diesel');
     } else if (f === 'hybrid') {
-      conditions.push(`bahan_bakar = $${idx++}`);
-      values.push(DESC_HYBRID);
+      conditions.push(`bahan_bakar ILIKE $${idx++}`);
+      values.push('%Hybrid%');
     } else if (f === 'listrik') {
-      conditions.push(`bahan_bakar = $${idx++}`);
-      values.push(DESC_LISTRIK);
+      conditions.push(`bahan_bakar ILIKE $${idx++}`);
+      values.push('%Listrik%');
     } else {
-      conditions.push(`bahan_bakar = $${idx++}`);
+      conditions.push(`bahan_bakar ILIKE $${idx++}`);
       values.push(query.fuel);
     }
   }
   if (query.brand) {
     conditions.push(`merek ILIKE $${idx++}`);
     values.push(query.brand);
+  }
+  if (query.variant) {
+    conditions.push(`model = $${idx++}`);
+    values.push(query.variant);
+  } else if (query.model) {
+    const parts = query.model.split('/').map(p => p.trim()).filter(Boolean);
+    if (parts.length > 1) {
+      const orConds = [];
+      for (const p of parts) {
+        orConds.push(`model ILIKE $${idx++}`);
+        values.push(`%${p}%`);
+      }
+      conditions.push(`(${orConds.join(' OR ')})`);
+    } else {
+      conditions.push(`model ILIKE $${idx++}`);
+      values.push(`%${query.model}%`);
+    }
   }
   if (query.trans) {
     conditions.push(`tipe_transmisi = $${idx++}`);
@@ -113,6 +241,49 @@ app.get('/api/brands', async (_req, res) => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// GET /api/models — daftar model & varian/generasi (bisa difilter per brand)
+// ─────────────────────────────────────────────────────────────────────────────
+app.get('/api/models', async (req, res) => {
+  try {
+    const { brand } = req.query;
+    let queryText = 'SELECT id, merek, model, tahun, kategori FROM kendaraan';
+    const params = [];
+    if (brand) {
+      queryText += ' WHERE merek ILIKE $1';
+      params.push(brand);
+    }
+    queryText += ' ORDER BY merek, model, tahun';
+    const { rows } = await pool.query(queryText, params);
+
+    const modelMap = new Map();
+    for (const r of rows) {
+      const base = canonicalModel(r.model, r.merek);
+      if (!modelMap.has(base)) {
+        modelMap.set(base, {
+          name: base,
+          merek: r.merek,
+          count: 0,
+          variants: []
+        });
+      }
+      const entry = modelMap.get(base);
+      entry.count++;
+      entry.variants.push({
+        id: r.id,
+        model: r.model,
+        tahun: r.tahun
+      });
+    }
+
+    const models = Array.from(modelMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+    res.json(models);
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // GET /api/categories — daftar kategori unik (untuk dropdown)
 // ─────────────────────────────────────────────────────────────────────────────
 app.get('/api/categories', async (_req, res) => {
@@ -137,12 +308,12 @@ app.get('/api/stats', async (_req, res) => {
         COUNT(*)                                                                                AS total,
         COUNT(DISTINCT merek)                                                                   AS brands,
         COUNT(DISTINCT merek || '|' || model)                                                   AS models,
-        COUNT(*) FILTER (WHERE bahan_bakar = $1)                                                AS bensin,
-        COUNT(*) FILTER (WHERE bahan_bakar = $2)                                                AS diesel,
-        COUNT(*) FILTER (WHERE bahan_bakar = $3)                                                AS hybrid,
-        COUNT(*) FILTER (WHERE bahan_bakar = $4)                                                AS listrik
+        COUNT(*) FILTER (WHERE bahan_bakar = 'Bensin')                                          AS bensin,
+        COUNT(*) FILTER (WHERE bahan_bakar = 'Diesel')                                          AS diesel,
+        COUNT(*) FILTER (WHERE bahan_bakar ILIKE '%Hybrid%')                                   AS hybrid,
+        COUNT(*) FILTER (WHERE bahan_bakar ILIKE '%Listrik%' AND bahan_bakar NOT ILIKE '%Bensin%') AS listrik
       FROM kendaraan
-    `, [DESC_BENSIN, DESC_DIESEL, DESC_HYBRID, DESC_LISTRIK]);
+    `);
     res.json(rows[0]);
   } catch (e) {
     console.error(e);

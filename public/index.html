@@ -128,7 +128,10 @@
     padding:10px 12px;font-family:'IBM Plex Mono',monospace;font-size:12px;
     text-transform:uppercase;letter-spacing:.04em;
     border-radius:var(--radius);cursor:pointer;transition:border-color .15s;
+    max-width:280px;
   }
+  #filterModel{max-width:200px;}
+  #filterVariant{max-width:270px;}
   select:focus{outline:none;border-color:var(--amber);}
   select option{background:var(--surface2);}
 
@@ -661,6 +664,8 @@
       <button data-fuel="listrik">Listrik</button>
     </div>
     <select id="filterBrand"><option value="">Semua Merek</option></select>
+    <select id="filterModel"><option value="">Semua Model</option></select>
+    <select id="filterVariant"><option value="">Semua Varian / Generasi</option></select>
     <select id="filterTrans">
       <option value="">Semua Transmisi</option>
       <option value="Manual">Manual (MT)</option>
@@ -799,11 +804,12 @@
 // STATE & CONFIG
 // ═══════════════════════════════════════════════════════════════════════
 const API = '';  // same origin
-let state = { q:'', fuel:'all', brand:'', trans:'', category:'', ps:'', page:1, limit:24 };
+let state = { q:'', fuel:'all', brand:'', model:'', variant:'', trans:'', category:'', ps:'', page:1, limit:24 };
 let currentData = [];
 let currentTotal = 0;
 let currentDetailId = null;
 let debounceTimer = null;
+let modelsData = [];
 
 // ═══════════════════════════════════════════════════════════════════════
 // TOAST
@@ -824,6 +830,8 @@ function buildQS() {
   if (state.q)        p.set('q',        state.q);
   if (state.fuel && state.fuel !== 'all') p.set('fuel', state.fuel);
   if (state.brand)    p.set('brand',    state.brand);
+  if (state.model)    p.set('model',    state.model);
+  if (state.variant)  p.set('variant',  state.variant);
   if (state.trans)    p.set('trans',    state.trans);
   if (state.category) p.set('category', state.category);
   if (state.ps)       p.set('ps',       state.ps);
@@ -842,7 +850,68 @@ async function apiFetch(path, opts={}) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════
-// INIT: load stats, brands, categories
+// MODEL & VARIANT / GENERASI HELPERS
+// ═══════════════════════════════════════════════════════════════════════
+async function loadModelsAndVariants(brand = '') {
+  try {
+    const data = await apiFetch(`/api/models${brand ? '?brand=' + encodeURIComponent(brand) : ''}`);
+    modelsData = data;
+    renderModelSelect();
+    renderVariantSelect();
+  } catch(e) { console.warn('models:', e.message); }
+}
+
+function renderModelSelect() {
+  const sel = document.getElementById('filterModel');
+  if (!sel) return;
+  const prevVal = state.model;
+  sel.innerHTML = '<option value="">Semua Model</option>';
+  modelsData.forEach(m => {
+    const o = document.createElement('option');
+    o.value = m.name;
+    o.textContent = `${m.name} (${m.count})`;
+    if (prevVal && prevVal.toLowerCase() === m.name.toLowerCase()) {
+      o.selected = true;
+    }
+    sel.appendChild(o);
+  });
+}
+
+function renderVariantSelect() {
+  const sel = document.getElementById('filterVariant');
+  if (!sel) return;
+  const prevVal = state.variant;
+  sel.innerHTML = '<option value="">Semua Varian / Generasi</option>';
+
+  let variantList = [];
+  if (state.model) {
+    const m = modelsData.find(x => x.name.toLowerCase() === state.model.toLowerCase());
+    if (m && m.variants) {
+      variantList = m.variants;
+    }
+  } else {
+    modelsData.forEach(m => {
+      if (m.variants) variantList.push(...m.variants);
+    });
+  }
+
+  const seen = new Set();
+  variantList.forEach(v => {
+    if (seen.has(v.model)) return;
+    seen.add(v.model);
+    const o = document.createElement('option');
+    o.value = v.model;
+    const yearSnippet = v.tahun ? ` [${v.tahun.split('(')[0].trim()}]` : '';
+    o.textContent = `${v.model}${yearSnippet}`;
+    if (prevVal === v.model) {
+      o.selected = true;
+    }
+    sel.appendChild(o);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// INIT: load stats, brands, models, categories
 // ═══════════════════════════════════════════════════════════════════════
 async function init() {
   // Stats
@@ -866,6 +935,9 @@ async function init() {
       sel.appendChild(o);
     });
   } catch(e) { console.warn('brands:', e.message); }
+
+  // Models & Variants dropdown
+  await loadModelsAndVariants();
 
   // Categories dropdown
   try {
@@ -1277,6 +1349,8 @@ document.getElementById('btnExport').onclick = () => {
   if (state.q)        qs.set('q',        state.q);
   if (state.fuel && state.fuel !== 'all') qs.set('fuel', state.fuel);
   if (state.brand)    qs.set('brand',    state.brand);
+  if (state.model)    qs.set('model',    state.model);
+  if (state.variant)  qs.set('variant',  state.variant);
   if (state.trans)    qs.set('trans',    state.trans);
   if (state.category) qs.set('category', state.category);
   if (state.ps)       qs.set('ps',       state.ps);
@@ -1293,8 +1367,47 @@ document.getElementById('search').addEventListener('input', e => {
   }, 350);
 });
 
-document.getElementById('filterBrand').addEventListener('change', e => {
-  state.brand = e.target.value; state.page = 1; fetchAndLoad();
+document.getElementById('filterBrand').addEventListener('change', async e => {
+  state.brand = e.target.value;
+  state.model = '';
+  state.variant = '';
+  state.page = 1;
+  await loadModelsAndVariants(state.brand);
+  fetchAndLoad();
+});
+
+document.getElementById('filterModel').addEventListener('change', e => {
+  state.model = e.target.value;
+  state.variant = '';
+  state.page = 1;
+  if (state.model && !state.brand) {
+    const found = modelsData.find(x => x.name.toLowerCase() === state.model.toLowerCase());
+    if (found && found.merek) {
+      state.brand = found.merek;
+      document.getElementById('filterBrand').value = state.brand;
+    }
+  }
+  renderVariantSelect();
+  fetchAndLoad();
+});
+
+document.getElementById('filterVariant').addEventListener('change', e => {
+  state.variant = e.target.value;
+  state.page = 1;
+  if (state.variant && !state.model) {
+    for (const m of modelsData) {
+      if (m.variants && m.variants.some(v => v.model === state.variant)) {
+        state.model = m.name;
+        document.getElementById('filterModel').value = state.model;
+        if (!state.brand && m.merek) {
+          state.brand = m.merek;
+          document.getElementById('filterBrand').value = state.brand;
+        }
+        break;
+      }
+    }
+  }
+  fetchAndLoad();
 });
 document.getElementById('filterTrans').addEventListener('change', e => {
   state.trans = e.target.value; state.page = 1; fetchAndLoad();

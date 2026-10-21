@@ -1,6 +1,6 @@
 'use strict';
 require('dotenv').config();
-const XLSX = require('xlsx');
+const readXlsxFile = require('read-excel-file/node');
 const path = require('path');
 const pool = require('../db');
 
@@ -9,28 +9,24 @@ const excelPath = path.join('C:', 'Users', 'snwd', 'Documents', '2026', 'KERJAAN
 // Cleaners
 const norm = s => String(s || '').trim().replace(/\s+/g, ' ');
 const isHeaderRow = r => {
-  const vals = Object.values(r).map(v => norm(v).toLowerCase());
+  const vals = r.map(v => norm(v).toLowerCase());
   return vals.includes('no') && vals.some(v => v.includes('model'));
 };
 const isCategoryOrEmpty = (no, model) => {
   const m = norm(model);
   if (!m) return true;
   const n = norm(no);
-  // no = judul kategori, kosong, atau nomor tidak wajar (judul LINI)
   if (!/^\d+$/.test(n) && n !== '') return true;
-  if (m.match(/^\d+\./) && m.length < 60) return false; // model legit
+  if (m.match(/^\d+\./) && m.length < 60) return false;
   if (m.length < 2) return true;
-  // judul kategori biasanya mengandung LINI
   if (/^(\d+\.\s*)?LINI /i.test(m)) return true;
   return false;
 };
 
 (async () => {
   try {
-    // 1) Baca DB dulu: semua merek + model (normalize untuk perbandingan)
-    const dbQ = await pool.query(
-      `SELECT id, merek, model, tahun FROM kendaraan`
-    );
+    // 1) Baca DB dulu: semua merek + model
+    const dbQ = await pool.query(`SELECT id, merek, model, tahun FROM kendaraan`);
     const dbKey = new Set();
     const byBrand = {};
     for (const r of dbQ.rows) {
@@ -44,37 +40,34 @@ const isCategoryOrEmpty = (no, model) => {
     console.log('Merek di DB:', Object.keys(byBrand).sort().join(', '));
 
     // 2) Parse Excel
-    const wb = XLSX.readFile(excelPath);
+    const sheetNames = await readXlsxFile.readSheetNames(excelPath);
     const allEntries = [];
 
-    for (const merekRaw of wb.SheetNames) {
-      const ws = wb.Sheets[merekRaw];
-      const rows = XLSX.utils.sheet_to_json(ws, { defval: '', raw: false });
-      if (rows.length < 2) continue;
+    for (const merekRaw of sheetNames) {
+      const rows = await readXlsxFile(excelPath, { sheet: merekRaw });
+      if (!rows || rows.length < 2) continue;
 
       const merek = /^lepas$/i.test(merekRaw) ? 'Lepas' : merekRaw.trim();
 
       let headerPassed = false;
       for (const row of rows) {
-        // Ambil kolom: dapat dari urutan
-        const vals = Object.values(row).map(v => norm(v));
-        // Cari baris header
+        const vals = (row || []).map(v => norm(v));
         if (!headerPassed) {
-          if (isHeaderRow(row)) headerPassed = true;
+          if (isHeaderRow(vals)) headerPassed = true;
           continue;
         }
 
         const [no, model, segmen, cat1, cat2, cat3] = vals;
         if (isCategoryOrEmpty(no, model)) continue;
 
-        const modelName = model.trim();
+        const modelName = (model || '').trim();
         if (!modelName) continue;
         const catatan = [segmen, cat1, cat2, cat3].filter(Boolean).join(' — ').trim();
 
         allEntries.push({
           merek,
           model: modelName,
-          segmen: segmen.trim(),
+          segmen: (segmen || '').trim(),
           catatan
         });
       }
@@ -108,7 +101,7 @@ const isCategoryOrEmpty = (no, model) => {
       console.log(`  ${m.padEnd(15)} +${n} model`);
     });
 
-    // 5) Simpan ke JSON untuk step insert (atau langsung insert?)
+    // 5) Simpan ke JSON
     const fs = require('fs');
     fs.writeFileSync(
       path.join(__dirname, 'new_vehicles_from_excel.json'),
