@@ -778,6 +778,8 @@
       <div class="form-group"><label>Standar Oli</label><input id="fStandarOli" placeholder="API SN, ILSAC GF-5, dsb."></div>
       <div class="form-group"><label>Kapasitas Oli</label><input id="fKapasitasOli" placeholder="3.5 L"></div>
       <div class="form-group full"><label>Oli Transmisi</label><textarea id="fOliTransmisi" placeholder="Manual: SAE 75W-90 API GL-4 / ATF T-IV, dsb."></textarea></div>
+      <div class="form-group full"><label>Tipe Coolant</label><input id="fTipeCoolant" placeholder="Toyota SLLC Pink (P-OAT) / Honda Type 2 Blue / Low-Conductivity EV Coolant"></div>
+      <div class="form-group"><label>Kapasitas Coolant</label><input id="fKapasitasCoolant" placeholder="± 5.5 L"></div>
       <div class="form-group full"><label>Tipe Power Steering</label><input id="fTipePowerSteering" placeholder="Elektrik (EPS) / Hidrolik / Mixed"></div>
       <div class="form-group full"><label>Fluida Power Steering</label><textarea id="fFluidaPowerSteering" placeholder="ATF Dexron III / Tidak menggunakan fluida, dsb."></textarea></div>
       <div class="form-group full"><label>Tipe Sistem Rem</label><input id="fTipeSistemRem" placeholder="Depan: Ventilated Disc, Belakang: Drum"></div>
@@ -785,8 +787,9 @@
       <div class="form-group"><label>Ukuran Ban</label><input id="fUkuranBan" placeholder="185/65 R15"></div>
       <div class="form-group"><label>Merek Ban OEM</label><input id="fMerekBanOem" placeholder="Bridgestone / Dunlop"></div>
       <div class="form-group full"><label>Tekanan Ban</label><input id="fTekananBan" placeholder="Depan: 33 PSI, Belakang: 33 PSI"></div>
-      <div class="form-group"><label>Tipe Aki</label><input id="fTipeAki" placeholder="NS40ZL / 46B24L / DIN 55"></div>
+      <div class="form-group"><label>Tipe Aki (12V)</label><input id="fTipeAki" placeholder="NS40ZL / 46B24L / DIN 55"></div>
       <div class="form-group"><label>Merek Aki OEM</label><input id="fMerekAkiOem" placeholder="GS Astra / Varta"></div>
+      <div class="form-group full"><label>Baterai Traksi (EV / Hybrid)</label><input id="fBateraiTraksi" placeholder="LFP 60.5 kWh / Ni-MH 1.31 kWh / Tidak Ada (ICE Konvensional)"></div>
       <div class="form-group full"><label>Rekomendasi Aftermarket</label><textarea id="fRekomendasiAftermarket" placeholder="Misal: <div class='rek-item'>Mesin: Motul</div>"></textarea></div>
     </form>
     <div class="admin-actions">
@@ -1136,9 +1139,15 @@ async function openDetail(id) {
         ${row('Kapasitas', r.kapasitas_oli)}
       </div>
       <div class="modal-section">
-        <div class="modal-section-title">🔋 Kelistrikan & Aki</div>
-        ${row('Tipe Aki', r.tipe_aki)}
+        <div class="modal-section-title">❄️ Sistem Pendingin (Coolant)</div>
+        ${row('Tipe Coolant', r.tipe_coolant)}
+        ${row('Kapasitas Coolant', r.kapasitas_coolant)}
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">🔋 Kelistrikan, Aki &amp; Baterai Traksi</div>
+        ${row('Tipe Aki (12V)', r.tipe_aki)}
         ${row('Merek Aki OEM', r.merek_aki_oem)}
+        ${row('Baterai Traksi (HV)', r.baterai_traksi)}
       </div>
       <div class="modal-section">
         <div class="modal-section-title">🚗 Power Steering</div>
@@ -1259,6 +1268,8 @@ function openAdminForm(data=null) {
     document.getElementById('fStandarOli').value       = data.standar_oli || '';
     document.getElementById('fKapasitasOli').value     = data.kapasitas_oli || '';
     document.getElementById('fOliTransmisi').value     = data.oli_transmisi || '';
+    document.getElementById('fTipeCoolant').value      = data.tipe_coolant || '';
+    document.getElementById('fKapasitasCoolant').value = data.kapasitas_coolant || '';
     document.getElementById('fTipePowerSteering').value = data.tipe_power_steering || '';
     document.getElementById('fFluidaPowerSteering').value = data.fluida_power_steering || '';
     document.getElementById('fTipeSistemRem').value = data.tipe_sistem_rem || '';
@@ -1268,6 +1279,7 @@ function openAdminForm(data=null) {
     document.getElementById('fTekananBan').value = data.tekanan_ban || '';
     document.getElementById('fTipeAki').value = data.tipe_aki || '';
     document.getElementById('fMerekAkiOem').value = data.merek_aki_oem || '';
+    document.getElementById('fBateraiTraksi').value = data.baterai_traksi || '';
     document.getElementById('fRekomendasiAftermarket').value = data.rekomendasi_aftermarket || '';
   }
   modal.classList.add('open');
@@ -1301,6 +1313,8 @@ document.getElementById('adminSave').onclick = async () => {
     standar_oli:         document.getElementById('fStandarOli').value,
     kapasitas_oli:       document.getElementById('fKapasitasOli').value,
     oli_transmisi:       document.getElementById('fOliTransmisi').value,
+    tipe_coolant:        document.getElementById('fTipeCoolant').value,
+    kapasitas_coolant:   document.getElementById('fKapasitasCoolant').value,
     tipe_power_steering: document.getElementById('fTipePowerSteering').value,
     fluida_power_steering: document.getElementById('fFluidaPowerSteering').value,
     tipe_sistem_rem:     document.getElementById('fTipeSistemRem').value,
@@ -1310,6 +1324,7 @@ document.getElementById('adminSave').onclick = async () => {
     tekanan_ban:         document.getElementById('fTekananBan').value,
     tipe_aki:            document.getElementById('fTipeAki').value,
     merek_aki_oem:       document.getElementById('fMerekAkiOem').value,
+    baterai_traksi:      document.getElementById('fBateraiTraksi').value,
     rekomendasi_aftermarket: document.getElementById('fRekomendasiAftermarket').value,
   };
 

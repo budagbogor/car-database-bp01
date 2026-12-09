@@ -51,6 +51,8 @@ function canonicalModel(model, merek) {
     if (/voxy/i.test(clean)) return 'Voxy';
     if (/c-hr/i.test(clean)) return 'C-HR';
     if (/bz4x/i.test(clean)) return 'bZ4X';
+    if (/prius/i.test(clean)) return 'Prius';
+    if (/urban cruiser/i.test(clean)) return 'Urban Cruiser';
   }
   if (merek === 'HONDA') {
     if (/brio/i.test(clean)) return 'Brio';
@@ -65,6 +67,7 @@ function canonicalModel(model, merek) {
     if (/mobilio/i.test(clean)) return 'Mobilio';
     if (/freed/i.test(clean)) return 'Freed';
     if (/odyssey/i.test(clean)) return 'Odyssey';
+    if (/step wgn/i.test(clean)) return 'Step WGN';
   }
   if (merek === 'MITSUBISHI') {
     if (/xpander/i.test(clean)) return 'Xpander';
@@ -118,6 +121,8 @@ function canonicalModel(model, merek) {
     if (/palisade/i.test(clean)) return 'Palisade';
     if (/staria/i.test(clean)) return 'Staria';
     if (/h-1|starex/i.test(clean)) return 'H-1';
+    if (/tucson/i.test(clean)) return 'Tucson';
+    if (/venue/i.test(clean)) return 'Venue';
   }
   if (merek === 'WULING') {
     if (/air ev/i.test(clean)) return 'Air EV';
@@ -406,19 +411,19 @@ app.get('/api/export/csv', async (req, res) => {
     const header = [
       'Merek','Model','Tahun','Kategori','Bahan Bakar','Kode Mesin',
       'Kapasitas CC','Tipe Transmisi','Detail Transmisi','Viskositas Oli',
-      'Standar Oli','Kapasitas Oli','Oli Transmisi','Tipe Power Steering',
-      'Fluida Power Steering','Tipe Sistem Rem','Minyak Rem',
+      'Standar Oli','Kapasitas Oli','Oli Transmisi','Tipe Coolant','Kapasitas Coolant',
+      'Tipe Power Steering','Fluida Power Steering','Tipe Sistem Rem','Minyak Rem',
       'Ukuran Ban','Merek Ban OEM','Tekanan Ban',
-      'Tipe Aki','Merek Aki OEM','Rekomendasi Aftermarket'
+      'Tipe Aki','Merek Aki OEM','Baterai Traksi','Rekomendasi Aftermarket'
     ].join(',');
 
     const csvRows = rows.map(r => [
       r.merek, r.model, r.tahun, r.kategori, r.bahan_bakar, r.kode_mesin,
       r.kapasitas_cc, r.tipe_transmisi, r.detail_transmisi, r.viskositas_oli,
-      r.standar_oli, r.kapasitas_oli, r.oli_transmisi, r.tipe_power_steering,
-      r.fluida_power_steering, r.tipe_sistem_rem, r.minyak_rem,
+      r.standar_oli, r.kapasitas_oli, r.oli_transmisi, r.tipe_coolant, r.kapasitas_coolant,
+      r.tipe_power_steering, r.fluida_power_steering, r.tipe_sistem_rem, r.minyak_rem,
       r.ukuran_ban, r.merek_ban_oem, r.tekanan_ban,
-      r.tipe_aki, r.merek_aki_oem, r.rekomendasi_aftermarket
+      r.tipe_aki, r.merek_aki_oem, r.baterai_traksi, r.rekomendasi_aftermarket
     ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
 
     const csv = [header, ...csvRows].join('\r\n');
@@ -441,10 +446,11 @@ app.post('/api/kendaraan', requireAdmin, async (req, res) => {
     merek, model, tahun, kategori, bahan_bakar, kode_mesin,
     kapasitas_cc, tipe_transmisi, detail_transmisi, viskositas_oli,
     standar_oli, kapasitas_oli, oli_transmisi,
+    tipe_coolant, kapasitas_coolant,
     tipe_power_steering, fluida_power_steering,
     tipe_sistem_rem, minyak_rem,
     ukuran_ban, merek_ban_oem, tekanan_ban,
-    tipe_aki, merek_aki_oem, rekomendasi_aftermarket
+    tipe_aki, merek_aki_oem, baterai_traksi, rekomendasi_aftermarket
   } = req.body;
 
   if (!merek || !model) {
@@ -457,17 +463,19 @@ app.post('/api/kendaraan', requireAdmin, async (req, res) => {
          (merek, model, tahun, kategori, bahan_bakar, kode_mesin,
           kapasitas_cc, tipe_transmisi, detail_transmisi, viskositas_oli,
           standar_oli, kapasitas_oli, oli_transmisi,
+          tipe_coolant, kapasitas_coolant,
           tipe_power_steering, fluida_power_steering,
           tipe_sistem_rem, minyak_rem, ukuran_ban, merek_ban_oem, tekanan_ban,
-          tipe_aki, merek_aki_oem, rekomendasi_aftermarket)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)
+          tipe_aki, merek_aki_oem, baterai_traksi, rekomendasi_aftermarket)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26)
        RETURNING *`,
       [merek, model, tahun, kategori, bahan_bakar, kode_mesin,
        kapasitas_cc, tipe_transmisi, detail_transmisi, viskositas_oli,
        standar_oli, kapasitas_oli, oli_transmisi,
+       tipe_coolant, kapasitas_coolant,
        tipe_power_steering, fluida_power_steering,
        tipe_sistem_rem, minyak_rem, ukuran_ban, merek_ban_oem, tekanan_ban,
-       tipe_aki, merek_aki_oem, rekomendasi_aftermarket]
+       tipe_aki, merek_aki_oem, baterai_traksi, rekomendasi_aftermarket]
     );
     res.status(201).json(rows[0]);
   } catch (e) {
@@ -484,10 +492,11 @@ app.put('/api/kendaraan/:id', requireAdmin, async (req, res) => {
     merek, model, tahun, kategori, bahan_bakar, kode_mesin,
     kapasitas_cc, tipe_transmisi, detail_transmisi, viskositas_oli,
     standar_oli, kapasitas_oli, oli_transmisi,
+    tipe_coolant, kapasitas_coolant,
     tipe_power_steering, fluida_power_steering,
     tipe_sistem_rem, minyak_rem,
     ukuran_ban, merek_ban_oem, tekanan_ban,
-    tipe_aki, merek_aki_oem, rekomendasi_aftermarket
+    tipe_aki, merek_aki_oem, baterai_traksi, rekomendasi_aftermarket
   } = req.body;
 
   try {
@@ -497,20 +506,22 @@ app.put('/api/kendaraan/:id', requireAdmin, async (req, res) => {
          kode_mesin=$6, kapasitas_cc=$7, tipe_transmisi=$8,
          detail_transmisi=$9, viskositas_oli=$10, standar_oli=$11,
          kapasitas_oli=$12, oli_transmisi=$13,
-         tipe_power_steering=$14, fluida_power_steering=$15,
-         tipe_sistem_rem=$16, minyak_rem=$17,
-         ukuran_ban=$18, merek_ban_oem=$19, tekanan_ban=$20,
-         tipe_aki=$21, merek_aki_oem=$22, rekomendasi_aftermarket=$23,
+         tipe_coolant=$14, kapasitas_coolant=$15,
+         tipe_power_steering=$16, fluida_power_steering=$17,
+         tipe_sistem_rem=$18, minyak_rem=$19,
+         ukuran_ban=$20, merek_ban_oem=$21, tekanan_ban=$22,
+         tipe_aki=$23, merek_aki_oem=$24, baterai_traksi=$25, rekomendasi_aftermarket=$26,
          updated_at=NOW()
-       WHERE id=$24
+       WHERE id=$27
        RETURNING *`,
       [merek, model, tahun, kategori, bahan_bakar, kode_mesin,
        kapasitas_cc, tipe_transmisi, detail_transmisi, viskositas_oli,
        standar_oli, kapasitas_oli, oli_transmisi,
+       tipe_coolant, kapasitas_coolant,
        tipe_power_steering, fluida_power_steering,
        tipe_sistem_rem, minyak_rem,
        ukuran_ban, merek_ban_oem, tekanan_ban,
-       tipe_aki, merek_aki_oem, rekomendasi_aftermarket,
+       tipe_aki, merek_aki_oem, baterai_traksi, rekomendasi_aftermarket,
        req.params.id]
     );
     if (!rows.length) return res.status(404).json({ error: 'Data tidak ditemukan.' });
