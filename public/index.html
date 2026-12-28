@@ -927,6 +927,7 @@
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
         <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted2);letter-spacing:.06em;">ADMIN KEY:</span>
         <input type="password" id="adminKey" placeholder="Masukkan admin key…" autocomplete="new-password">
+        <button class="btn" type="button" onclick="togglePwdField('adminKey', this)" style="padding:7px 10px;font-size:10px;">Lihat</button>
       </div>
     </div>
     <form class="admin-form" id="adminForm">
@@ -997,6 +998,7 @@
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
         <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted2);letter-spacing:.06em;">ADMIN KEY:</span>
         <input type="password" id="aiAdminKey" placeholder="Masukkan admin key untuk akses Otak AI…" autocomplete="new-password">
+        <button class="btn" type="button" onclick="togglePwdField('aiAdminKey', this)" style="padding:7px 10px;font-size:10px;">Lihat</button>
         <button class="btn btn-amber" id="btnAiLoadSettings" type="button" style="padding:7px 12px;font-size:10px;">Buka Akses</button>
       </div>
     </div>
@@ -1130,6 +1132,7 @@
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
         <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted2);letter-spacing:.06em;">ADMIN KEY:</span>
         <input type="password" id="csvAdminKey" placeholder="Masukkan admin key…" autocomplete="new-password">
+        <button class="btn" type="button" onclick="togglePwdField('csvAdminKey', this)" style="padding:7px 10px;font-size:10px;">Lihat</button>
       </div>
     </div>
     <div class="admin-actions">
@@ -1157,6 +1160,14 @@ let modelsData = [];
 // ═══════════════════════════════════════════════════════════════════════
 // TOAST
 // ═══════════════════════════════════════════════════════════════════════
+function togglePwdField(inputId, btn) {
+  const inp = document.getElementById(inputId);
+  if (!inp) return;
+  const isPwd = inp.type === 'password';
+  inp.type = isPwd ? 'text' : 'password';
+  if (btn) btn.textContent = isPwd ? 'Sembunyikan' : 'Lihat';
+}
+
 function toast(msg, type='success') {
   const el = document.getElementById('toast');
   el.textContent = msg;
