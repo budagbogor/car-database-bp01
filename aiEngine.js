@@ -203,37 +203,71 @@ async function callAI(config, { systemPrompt, userPrompt, temperature = 0.2, max
     // ── 1. GOOGLE GEMINI ──────────────────────────────────────────────────
     if (provider === 'gemini') {
       const url = `${baseUrl}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const payload = {
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-        generationConfig: {
-          temperature,
-          maxOutputTokens: maxTokens
+
+      const invokeGemini = async (withSearch, outTokens) => {
+        const payload = {
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+          generationConfig: {
+            temperature,
+            maxOutputTokens: outTokens
+          }
+        };
+        if (withSearch) {
+          payload.tools = [{ google_search: {} }];
         }
+
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(`Gemini API Error (${res.status}): ${data?.error?.message || JSON.stringify(data)}`);
+        }
+
+        const cand = data.candidates?.[0];
+        const parts = cand?.content?.parts || [];
+        // Pisahkan output utama dari part internal thinking (thought: true)
+        const mainText = parts.filter(p => !p.thought && p.text).map(p => p.text).join('\n').trim();
+        const fallbackText = parts.filter(p => p.text).map(p => p.text).join('\n').trim();
+        const text = mainText || fallbackText;
+
+        const chunks = cand?.groundingMetadata?.groundingChunks || [];
+        const sources = chunks
+          .filter(c => c.web?.uri)
+          .map(c => ({ title: c.web.title || c.web.uri, url: c.web.uri }));
+
+        return {
+          text,
+          sources,
+          grounded: withSearch && sources.length > 0,
+          finishReason: cand?.finishReason || data?.promptFeedback?.blockReason || 'UNKNOWN'
+        };
       };
-      if (useGrounding) {
-        payload.tools = [{ google_search: {} }];
+
+      // Thinking models (Gemini 2.5 / 3.x / 4.x) memakai token untuk reasoning,
+      // sehingga butuh maxOutputTokens longgar agar jawaban JSON tidak terpotong/kosong.
+      const geminiTokens = Math.max(maxTokens, 16384);
+      let result = await invokeGemini(useGrounding, geminiTokens);
+
+      // Retry 1: jika kosong karena MAX_TOKENS, naikkan ke 32768
+      if (!result.text && result.finishReason === 'MAX_TOKENS') {
+        result = await invokeGemini(useGrounding, 32768);
       }
 
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-        signal: controller.signal
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(`Gemini API Error (${res.status}): ${data?.error?.message || JSON.stringify(data)}`);
+      // Retry 2: jika grounded search mengembalikan candidate kosong, coba fallback tanpa tool
+      if (!result.text && useGrounding) {
+        result = await invokeGemini(false, 16384);
       }
 
-      const cand = data.candidates?.[0];
-      const text = (cand?.content?.parts || []).map(p => p.text || '').join('\n').trim();
-      const chunks = cand?.groundingMetadata?.groundingChunks || [];
-      const sources = chunks
-        .filter(c => c.web?.uri)
-        .map(c => ({ title: c.web.title || c.web.uri, url: c.web.uri }));
+      if (!result.text) {
+        throw new Error(`Respons Gemini kosong (finishReason: ${result.finishReason}). Coba pilih model lain (mis. gemini-2.5-flash / gemini-3.8-flash) di Pengaturan AI.`);
+      }
 
-      return { text, sources, grounded: useGrounding && sources.length > 0 };
+      return { text: result.text, sources: result.sources, grounded: result.grounded };
     }
 
     // ── 2. ANTHROPIC CLAUDE ───────────────────────────────────────────────
