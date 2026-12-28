@@ -14,8 +14,6 @@ const PROVIDER_PRESETS = {
     supports_grounding: true,
     models: [
       'gemini-2.5-flash',
-      'gemini-2.5-pro',
-      'gemini-2.0-flash',
       'gemini-2.5-flash-lite'
     ]
   },
@@ -358,7 +356,23 @@ async function callAI(config, { systemPrompt, userPrompt, temperature = 0.2, max
   }
 }
 
-// ── Ambil Daftar Model dari Provider ─────────────────────────────────────────
+// ── Helper: urutkan model dari versi terbaru ke lama ─────────────────────────
+function modelVersionScore(id) {
+  const s = String(id || '').toLowerCase();
+  const verMatch = s.match(/(\d+)(?:\.(\d+))?/);
+  const major = verMatch ? parseInt(verMatch[1], 10) : 0;
+  const minor = verMatch && verMatch[2] ? parseInt(verMatch[2], 10) : 0;
+  let bonus = 0;
+  if (s.includes('pro')) bonus += 30;
+  if (s.includes('flash')) bonus += 25;
+  if (s.includes('search')) bonus += 20;
+  if (s.includes('latest')) bonus += 15;
+  if (s.includes('preview') || s.includes('exp')) bonus -= 2;
+  if (s.includes('lite') || s.includes('mini')) bonus -= 5;
+  return major * 10000 + minor * 100 + bonus;
+}
+
+// ── Ambil Daftar Model Terbaru Langsung dari Provider ────────────────────────
 async function fetchProviderModels(config) {
   const provider = (config.provider || 'gemini').toLowerCase();
   const apiKey   = String(config.api_key || '').trim();
@@ -366,40 +380,116 @@ async function fetchProviderModels(config) {
   const baseUrl  = cleanBaseUrl(config.base_url, preset.base_url);
 
   if (!apiKey) {
-    return { models: preset.models, live: false, note: 'Menggunakan daftar preset (API key belum diisi).' };
+    return {
+      models: preset.models.map(id => ({ id, label: id })),
+      live: false,
+      note: 'Masukkan API Key terlebih dahulu untuk mengambil daftar model terbaru langsung dari provider.'
+    };
   }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
 
   try {
     if (provider === 'gemini') {
-      const res = await fetch(`${baseUrl}/models?key=${encodeURIComponent(apiKey)}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      const liveModels = (data.models || [])
+      let allRaw = [];
+      let pageToken = '';
+      for (let page = 0; page < 3; page++) {
+        const qs = new URLSearchParams({ pageSize: '100', key: apiKey });
+        if (pageToken) qs.set('pageToken', pageToken);
+        const res = await fetch(`${baseUrl}/models?${qs.toString()}`, { signal: controller.signal });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data?.error?.message || `HTTP ${res.status}`);
+        }
+        allRaw.push(...(data.models || []));
+        if (!data.nextPageToken) break;
+        pageToken = data.nextPageToken;
+      }
+
+      const excluded = /(embedding|aqa|imagen|veo|tts|audio|live|robotics|computer-use|learnlm|gemma-2b|bisheng)/i;
+      const liveModels = allRaw
         .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
-        .map(m => String(m.name || '').replace(/^models\//, ''))
-        .filter(name => /gemini/i.test(name));
-      const merged = [...new Set([...preset.models, ...liveModels])];
-      return { models: merged, live: true };
+        .map(m => {
+          const id = String(m.name || '').replace(/^models\//, '').trim();
+          const dn = String(m.displayName || '').trim();
+          return {
+            id,
+            label: dn && dn.toLowerCase() !== id.toLowerCase() ? `${id} — ${dn}` : id
+          };
+        })
+        .filter(m => m.id && /gemini/i.test(m.id) && !excluded.test(m.id))
+        .sort((a, b) => modelVersionScore(b.id) - modelVersionScore(a.id));
+
+      if (!liveModels.length) {
+        throw new Error('Tidak ada model Gemini generateContent yang ditemukan untuk API key ini.');
+      }
+      return { models: liveModels, live: true, count: liveModels.length };
     }
 
-    if (provider === 'perplexity' || provider === 'anthropic') {
-      return { models: preset.models, live: false, note: `Daftar model resmi ${provider}.` };
+    if (provider === 'anthropic') {
+      const res = await fetch(`${baseUrl}/models?limit=100`, {
+        headers: {
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01'
+        },
+        signal: controller.signal
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+      const liveModels = (data.data || [])
+        .map(m => ({
+          id: m.id,
+          label: m.display_name ? `${m.id} — ${m.display_name}` : m.id
+        }))
+        .filter(m => m.id);
+      if (liveModels.length) {
+        return { models: liveModels, live: true, count: liveModels.length };
+      }
+      return { models: preset.models.map(id => ({ id, label: id })), live: false, note: 'Menggunakan daftar preset Anthropic.' };
     }
 
-    // OpenAI / OpenRouter / Custom
+    if (provider === 'perplexity') {
+      return {
+        models: preset.models.map(id => ({ id, label: id })),
+        live: true,
+        count: preset.models.length,
+        note: 'Daftar model resmi Perplexity Sonar terbaru.'
+      };
+    }
+
+    // OpenAI / OpenRouter / Custom OpenAI-Compatible
     const res = await fetch(`${baseUrl}/models`, {
-      headers: { 'Authorization': `Bearer ${apiKey}` }
+      headers: { 'Authorization': `Bearer ${apiKey}` },
+      signal: controller.signal
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const liveModels = (data.data || [])
-      .map(m => m.id)
-      .filter(Boolean)
-      .slice(0, 100);
-    const merged = [...new Set([...preset.models, ...liveModels])];
-    return { models: merged, live: true };
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+
+    let raw = Array.isArray(data.data) ? data.data : [];
+    if (provider === 'openai') {
+      raw = raw.filter(m => /^(gpt-|o1|o3|o4|chatgpt)/i.test(m.id || '') && !/(audio|realtime|transcribe|tts|image|dall|whisper|embedding|moderation)/i.test(m.id || ''));
+    }
+    raw.sort((a, b) => (b.created || 0) - (a.created || 0) || modelVersionScore(b.id) - modelVersionScore(a.id));
+
+    const liveModels = raw.slice(0, 120).map(m => ({
+      id: m.id,
+      label: m.name && m.name !== m.id ? `${m.id} — ${m.name}` : m.id
+    }));
+
+    if (!liveModels.length) {
+      return { models: preset.models.map(id => ({ id, label: id })), live: false, note: 'Provider tidak mengembalikan daftar model; gunakan preset atau ketik manual.' };
+    }
+    return { models: liveModels, live: true, count: liveModels.length };
   } catch (e) {
-    return { models: preset.models, live: false, note: `Fallback preset (${e.message})` };
+    return {
+      models: preset.models.map(id => ({ id, label: id })),
+      live: false,
+      error: sanitizeSecret(e.message || String(e), apiKey),
+      note: `Gagal fetch live model (${sanitizeSecret(e.message || String(e), apiKey)}). Menampilkan preset.`
+    };
+  } finally {
+    clearTimeout(timeout);
   }
 }
 

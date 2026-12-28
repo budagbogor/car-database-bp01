@@ -1093,7 +1093,7 @@
             <label>Model AI yang Digunakan</label>
             <div class="ai-inline">
               <select id="aiModelSelect"></select>
-              <button class="btn" id="btnFetchAiModels" type="button">🔄 Ambil Model</button>
+              <button class="btn btn-ai" id="btnFetchAiModels" type="button">🔄 Fetch Model</button>
             </div>
             <input id="aiModelCustom" placeholder="Atau ketik nama model kustom secara manual…" style="margin-top:8px;">
             <div class="ai-hint">Untuk grounded research terbaik gunakan <code>gemini-2.5-flash</code> / <code>gemini-2.5-pro</code> (Google), <code>sonar-pro</code> (Perplexity), <code>gpt-4o-search-preview</code> (OpenAI), atau model <code>:online</code> di OpenRouter.</div>
@@ -2016,28 +2016,52 @@ async function loadAiPresets() {
   } catch (e) { console.warn('ai presets:', e.message); }
 }
 
-function populateAiModelSelect(providerKey, selectedModel = '', customModels = null) {
+function populateAiModelSelect(providerKey, selectedModel = '', customModels = null, isLive = false) {
   const preset = aiPresets[providerKey] || { models: [], default_model: '' };
-  const list = customModels && customModels.length ? customModels : (preset.models || []);
+  const rawList = customModels && customModels.length ? customModels : (preset.models || []);
+  const items = rawList.map(m => typeof m === 'string' ? { id: m, label: m } : m).filter(m => m && m.id);
+
   const sel = document.getElementById('aiModelSelect');
   sel.innerHTML = '';
 
-  const allModels = [...new Set([...(selectedModel ? [selectedModel] : []), ...list])].filter(Boolean);
-  if (!allModels.length) {
+  const seen = new Set();
+  const uniqueItems = [];
+  if (!isLive && selectedModel && !items.some(x => x.id === selectedModel)) {
+    seen.add(selectedModel);
+    uniqueItems.push({ id: selectedModel, label: selectedModel });
+  }
+  items.forEach(item => {
+    if (!seen.has(item.id)) {
+      seen.add(item.id);
+      uniqueItems.push(item);
+    }
+  });
+
+  if (!uniqueItems.length) {
     const o = document.createElement('option');
     o.value = '';
     o.textContent = '— Ketik model di kolom bawah —';
     sel.appendChild(o);
-  } else {
-    allModels.forEach(m => {
-      const o = document.createElement('option');
-      o.value = m;
-      o.textContent = m;
-      if (selectedModel && m === selectedModel) o.selected = true;
-      sel.appendChild(o);
-    });
+    document.getElementById('aiModelCustom').value = selectedModel || '';
+    return;
   }
-  document.getElementById('aiModelCustom').value = selectedModel || sel.value || preset.default_model || '';
+
+  let matched = false;
+  uniqueItems.forEach(item => {
+    const o = document.createElement('option');
+    o.value = item.id;
+    o.textContent = item.label || item.id;
+    if (selectedModel && item.id === selectedModel) {
+      o.selected = true;
+      matched = true;
+    }
+    sel.appendChild(o);
+  });
+
+  // Jika live fetch dan model lama tidak lagi tersedia di provider, otomatis pilih model terbaru teratas
+  const finalModel = matched ? selectedModel : uniqueItems[0].id;
+  sel.value = finalModel;
+  document.getElementById('aiModelCustom').value = finalModel;
 }
 
 async function loadAiSettingsFromServer(silent = false) {
@@ -2125,32 +2149,62 @@ document.getElementById('aiFocusPreset').addEventListener('change', e => {
   document.getElementById('aiCustomFocusWrap').style.display = e.target.value === 'custom' ? 'block' : 'none';
 });
 
-document.getElementById('btnFetchAiModels').onclick = async () => {
+async function fetchLiveAiModels(silent = false) {
   const key = getAiAdminKey();
-  if (!key) { toast('Masukkan Admin Key terlebih dahulu.', 'error'); return; }
+  if (!key) {
+    if (!silent) toast('Masukkan Admin Key terlebih dahulu.', 'error');
+    return;
+  }
   const btn = document.getElementById('btnFetchAiModels');
   btn.disabled = true;
-  btn.textContent = 'Memuat…';
+  btn.textContent = 'Mengambil…';
+  if (!silent) {
+    setAiStatus('aiSettingsStatus', `<span class="ai-spinner"></span>Mengambil daftar model terbaru langsung dari server provider…`);
+  }
   try {
+    const provider = document.getElementById('aiProvider').value;
     const res = await apiFetch('/api/ai/models', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-admin-key': key },
       body: JSON.stringify({
-        provider: document.getElementById('aiProvider').value,
+        provider,
         base_url: document.getElementById('aiBaseUrl').value,
         api_key:  document.getElementById('aiApiKey').value
       })
     });
-    const currentModel = document.getElementById('aiModelCustom').value;
-    populateAiModelSelect(document.getElementById('aiProvider').value, currentModel, res.models);
-    toast(res.live ? `Berhasil mengambil ${res.models.length} model dari provider!` : (res.note || 'Daftar preset dimuat.'));
+    const prevModel = document.getElementById('aiModelCustom').value;
+    populateAiModelSelect(provider, prevModel, res.models, Boolean(res.live));
+    const chosen = document.getElementById('aiModelCustom').value;
+
+    if (res.live) {
+      setAiStatus(
+        'aiSettingsStatus',
+        `✓ <strong>${res.models.length} model terbaru</strong> berhasil diambil langsung dari <strong>${provider.toUpperCase()}</strong>. Model terpilih: <code>${chosen}</code>`,
+        'ok'
+      );
+      if (!silent) toast(`Berhasil memuat ${res.models.length} model terbaru!`);
+    } else if (!silent) {
+      setAiStatus('aiSettingsStatus', `⚠ ${res.note || 'Menggunakan daftar preset.'}`, res.error ? 'err' : '');
+    }
   } catch (e) {
-    toast(e.message, 'error');
+    if (!silent) {
+      setAiStatus('aiSettingsStatus', `✕ Gagal fetch model: ${e.message}`, 'err');
+      toast(e.message, 'error');
+    }
   } finally {
     btn.disabled = false;
-    btn.textContent = '🔄 Ambil Model';
+    btn.textContent = '🔄 Fetch Model';
   }
-};
+}
+
+document.getElementById('btnFetchAiModels').onclick = () => fetchLiveAiModels(false);
+
+// Otomatis fetch daftar model terbaru saat admin selesai menempelkan API Key baru
+document.getElementById('aiApiKey').addEventListener('change', () => {
+  if (document.getElementById('aiApiKey').value.trim().length >= 16) {
+    fetchLiveAiModels(false);
+  }
+});
 
 document.getElementById('btnSaveAiSettings').onclick = async () => {
   const key = getAiAdminKey();
