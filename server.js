@@ -410,9 +410,9 @@ app.get('/api/kendaraan/:id', async (req, res) => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// GET /api/export/csv — export hasil filter ke CSV
+// GET /api/export/csv — export hasil filter ke CSV (wajib Admin Key)
 // ─────────────────────────────────────────────────────────────────────────────
-app.get('/api/export/csv', async (req, res) => {
+app.get('/api/export/csv', requireAdmin, async (req, res) => {
   try {
     const { where, values } = buildFilter(req.query);
     const { rows } = await pool.query(

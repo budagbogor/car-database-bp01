@@ -861,7 +861,7 @@
       <option value="eps">Elektrik (EPS)</option>
       <option value="hydraulic">Hidrolik</option>
     </select>
-    <button class="btn" id="btnExport" title="Export ke CSV">
+    <button class="btn" id="btnExport" title="Export ke CSV (Khusus Admin)">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       CSV
     </button>
@@ -1111,6 +1111,30 @@
 
         <div class="ai-status-box" id="aiSettingsStatus"></div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CSV EXPORT ADMIN KEY MODAL ═══════════════════════════════════════════ -->
+<div class="admin-modal" id="csvModal">
+  <div class="admin-panel" style="max-width:440px;">
+    <div class="admin-header">
+      <h2>🔒 Export CSV (Khusus Admin)</h2>
+      <button class="modal-close" id="csvClose">✕</button>
+    </div>
+    <div style="padding:18px 24px 8px;">
+      <p style="font-size:12.5px;color:var(--muted);line-height:1.5;margin-bottom:12px;">
+        Masukkan <strong>Admin Key</strong> untuk mengunduh data kendaraan dalam format CSV sesuai filter aktif.
+      </p>
+      <div class="key-prompt">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted2);letter-spacing:.06em;">ADMIN KEY:</span>
+        <input type="password" id="csvAdminKey" placeholder="Masukkan admin key…" autocomplete="new-password">
+      </div>
+    </div>
+    <div class="admin-actions">
+      <button class="btn" id="csvCancel" type="button">Batal</button>
+      <button class="btn btn-amber" id="csvDownloadConfirm" type="button">Download CSV</button>
     </div>
   </div>
 </div>
@@ -1759,9 +1783,29 @@ document.getElementById('adminSave').onclick = async () => {
 };
 
 // ═══════════════════════════════════════════════════════════════════════
-// EXPORT CSV
+// EXPORT CSV (WAJIB ADMIN KEY — VIA HEADER x-admin-key)
 // ═══════════════════════════════════════════════════════════════════════
-document.getElementById('btnExport').onclick = () => {
+function openCsvModal() {
+  const existingKey = (document.getElementById('adminKey').value || document.getElementById('aiAdminKey').value || '').trim();
+  const inp = document.getElementById('csvAdminKey');
+  inp.value = existingKey;
+  document.getElementById('csvModal').classList.add('open');
+  setTimeout(() => inp.focus(), 60);
+}
+
+function closeCsvModal() {
+  document.getElementById('csvModal').classList.remove('open');
+  document.getElementById('csvAdminKey').value = '';
+}
+
+async function executeCsvDownload() {
+  const key = document.getElementById('csvAdminKey').value.trim();
+  if (!key) { toast('Masukkan Admin Key terlebih dahulu.', 'error'); return; }
+
+  const btn = document.getElementById('csvDownloadConfirm');
+  btn.disabled = true;
+  btn.textContent = 'Mengunduh…';
+
   const qs = new URLSearchParams();
   if (state.q)        qs.set('q',        state.q);
   if (state.fuel && state.fuel !== 'all') qs.set('fuel', state.fuel);
@@ -1771,8 +1815,46 @@ document.getElementById('btnExport').onclick = () => {
   if (state.trans)    qs.set('trans',    state.trans);
   if (state.category) qs.set('category', state.category);
   if (state.ps)       qs.set('ps',       state.ps);
-  window.open(`${API}/api/export/csv?${qs}`, '_blank');
-};
+
+  try {
+    const res = await fetch(`${API}/api/export/csv?${qs}`, {
+      headers: { 'x-admin-key': key }
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || `HTTP ${res.status}`);
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'spesifikasi-kendaraan.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+
+    // Sinkronkan admin key di sesi ini
+    document.getElementById('adminKey').value = key;
+    document.getElementById('aiAdminKey').value = key;
+    closeCsvModal();
+    toast('File CSV berhasil diunduh!');
+  } catch (e) {
+    toast(e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Download CSV';
+  }
+}
+
+document.getElementById('btnExport').onclick = openCsvModal;
+document.getElementById('csvClose').onclick = closeCsvModal;
+document.getElementById('csvCancel').onclick = closeCsvModal;
+document.getElementById('csvDownloadConfirm').onclick = executeCsvDownload;
+document.getElementById('csvModal').onclick = e => { if (e.target.id === 'csvModal') closeCsvModal(); };
+document.getElementById('csvAdminKey').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); executeCsvDownload(); }
+});
 
 // ═══════════════════════════════════════════════════════════════════════
 // EVENT LISTENERS — FILTER & SEARCH
@@ -1845,7 +1927,7 @@ document.getElementById('fuelToggle').addEventListener('click', e => {
 });
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { closeModal(); closeAdmin(); closeAiModal(); }
+  if (e.key === 'Escape') { closeModal(); closeAdmin(); closeAiModal(); closeCsvModal(); }
 });
 
 // ═══════════════════════════════════════════════════════════════════════
