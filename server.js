@@ -9,7 +9,7 @@ const aiEngine = require('./aiEngine');
 
 const app  = express();
 const PORT = process.env.PORT || 3000;
-const ADMIN_KEY = process.env.ADMIN_KEY || 'change-me';
+const ADMIN_KEY = (process.env.ADMIN_KEY || 'change-me').trim();
 
 // ── Middleware ────────────────────────────────────────────────────────────────
 app.use(cors());
@@ -18,7 +18,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // ── Auth Middleware untuk Admin ───────────────────────────────────────────────
 function requireAdmin(req, res, next) {
-  const key = req.headers['x-admin-key'];
+  const key = String(req.headers['x-admin-key'] || '').trim();
   if (!key || key !== ADMIN_KEY) {
     return res.status(401).json({ error: 'Unauthorized — admin key salah atau tidak ada.' });
   }
