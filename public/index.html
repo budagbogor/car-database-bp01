@@ -100,6 +100,164 @@
     letter-spacing:.12em;margin-top:4px;line-height:1.3;
   }
 
+  /* ── DB UPDATE STATUS & MONTHLY REMINDER ──────────────────────────── */
+  .db-update-bar{
+    display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;
+    margin-top:20px;padding:10px 14px;
+    background:rgba(31,34,36,.85);
+    border:1px solid var(--line);
+    border-left:3px solid var(--teal);
+    border-radius:var(--radius);
+    font-family:'IBM Plex Mono',monospace;font-size:11.5px;
+    color:var(--muted);
+  }
+  .db-update-bar.warn{border-left-color:var(--amber);background:rgba(242,169,0,.07);}
+  .db-update-bar.due{border-left-color:var(--red);background:rgba(193,84,63,.12);}
+  .db-update-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .db-update-dot{
+    width:8px;height:8px;border-radius:50%;background:var(--teal);flex-shrink:0;
+  }
+  .db-update-bar.warn .db-update-dot{background:var(--amber);}
+  .db-update-bar.due .db-update-dot{
+    background:var(--red);
+    box-shadow:0 0 0 0 rgba(193,84,63,.6);
+    animation:pulseRed 1.8s infinite;
+  }
+  @keyframes pulseRed{
+    0%{box-shadow:0 0 0 0 rgba(193,84,63,.6);}
+    70%{box-shadow:0 0 0 7px rgba(193,84,63,0);}
+    100%{box-shadow:0 0 0 0 rgba(193,84,63,0);}
+  }
+  .db-update-date{color:var(--text);font-weight:600;}
+  .db-update-pill{
+    padding:3px 8px;border-radius:3px;font-size:10.5px;letter-spacing:.04em;
+    background:var(--teal-glow);color:var(--teal);border:1px solid var(--teal-dim);
+  }
+  .db-update-bar.warn .db-update-pill{
+    background:var(--amber-glow);color:var(--amber);border-color:var(--amber-dim);
+  }
+  .db-update-bar.due .db-update-pill{
+    background:rgba(193,84,63,.2);color:#ff8a75;border-color:var(--red-dim);
+  }
+  .update-reminder-banner{
+    display:none;
+    align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+    margin-top:12px;padding:12px 16px;
+    background:linear-gradient(90deg, rgba(193,84,63,.18), rgba(242,169,0,.12));
+    border:1px solid var(--amber-dim);
+    border-radius:var(--radius);
+    font-size:13px;line-height:1.5;color:var(--text);
+  }
+  .update-reminder-banner.show{display:flex;}
+  .update-reminder-banner strong{color:var(--amber);}
+  .reminder-actions{display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0;}
+  .reminder-actions .btn{padding:7px 12px;font-size:10.5px;}
+
+  /* ── OTAK AI MODAL ────────────────────────────────────────────────── */
+  .btn.btn-ai{
+    background:linear-gradient(135deg, rgba(63,167,150,.22), rgba(184,138,224,.22));
+    border-color:var(--teal);color:#a6f0e4;
+  }
+  .btn.btn-ai:hover{border-color:var(--amber);color:var(--amber);}
+  .ai-panel{width:min(860px, 100%);}
+  .ai-tabs{
+    display:flex;gap:0;border-bottom:1px solid var(--line);
+    padding:0 24px;background:var(--surface2);
+  }
+  .ai-tab{
+    background:none;border:none;border-bottom:2px solid transparent;
+    color:var(--muted);padding:12px 18px;
+    font-family:'IBM Plex Mono',monospace;font-size:11.5px;
+    letter-spacing:.08em;text-transform:uppercase;cursor:pointer;
+    transition:all .15s;
+  }
+  .ai-tab:hover{color:var(--text);}
+  .ai-tab.active{color:var(--amber);border-bottom-color:var(--amber);}
+  .ai-body{padding:20px 24px 24px;overflow-y:auto;max-height:70vh;}
+  .ai-section{display:none;}
+  .ai-section.active{display:block;}
+  .ai-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .ai-grid .full{grid-column:1 / -1;}
+  .ai-field label{
+    display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;
+    letter-spacing:.1em;text-transform:uppercase;color:var(--muted2);margin-bottom:6px;
+  }
+  .ai-field input,.ai-field select{
+    width:100%;max-width:none;background:var(--bg);border:1px solid var(--line);
+    color:var(--text);padding:10px 12px;border-radius:var(--radius);
+    font-family:'Inter',sans-serif;font-size:13px;text-transform:none;
+  }
+  .ai-field input:focus,.ai-field select:focus{outline:none;border-color:var(--amber);}
+  .ai-inline{display:flex;gap:8px;align-items:center;}
+  .ai-inline input,.ai-inline select{flex:1 1 auto;}
+  .ai-check{
+    display:flex;align-items:center;gap:10px;padding:10px 12px;
+    background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);
+    font-size:12.5px;color:var(--text);cursor:pointer;
+  }
+  .ai-check input{width:auto;accent-color:var(--amber);}
+  .ai-hint{font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.45;}
+  .ai-status-box{
+    margin-top:14px;padding:12px 14px;border-radius:var(--radius);
+    background:var(--bg);border:1px solid var(--line);
+    font-size:12.5px;line-height:1.55;display:none;
+  }
+  .ai-status-box.show{display:block;}
+  .ai-status-box.ok{border-color:var(--teal);background:rgba(63,167,150,.08);}
+  .ai-status-box.err{border-color:var(--red);background:rgba(193,84,63,.1);color:#ffb4a6;}
+  .ai-confirm-card{
+    margin-top:18px;padding:16px;border-radius:var(--radius);
+    background:rgba(242,169,0,.06);border:1px solid var(--amber-dim);
+  }
+  .ai-confirm-stats{
+    display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px;
+  }
+  .ai-stat-chip{
+    padding:8px 12px;border-radius:var(--radius);
+    background:var(--surface);border:1px solid var(--line);
+    font-family:'IBM Plex Mono',monospace;font-size:11.5px;
+  }
+  .ai-stat-chip strong{color:var(--amber);font-size:15px;margin-right:4px;}
+  .ai-cand-list{
+    max-height:280px;overflow-y:auto;margin:12px 0;
+    border:1px solid var(--line);border-radius:var(--radius);background:var(--bg);
+  }
+  .ai-cand-item{
+    display:flex;align-items:flex-start;gap:10px;padding:10px 12px;
+    border-bottom:1px solid var(--line2);font-size:12.5px;
+  }
+  .ai-cand-item:last-child{border-bottom:none;}
+  .ai-cand-item input{margin-top:3px;accent-color:var(--amber);flex-shrink:0;}
+  .ai-cand-title{font-weight:600;color:var(--text);}
+  .ai-cand-meta{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);margin-top:2px;}
+  .ai-badge-new{
+    display:inline-block;padding:1px 6px;margin-left:6px;border-radius:3px;
+    background:var(--amber-dim);color:var(--amber);font-size:9.5px;
+    font-family:'IBM Plex Mono',monospace;letter-spacing:.06em;vertical-align:middle;
+  }
+  .ai-sources{
+    margin-top:10px;font-size:11px;color:var(--muted);
+    display:flex;flex-wrap:wrap;gap:6px;
+  }
+  .ai-sources a{
+    padding:3px 7px;background:var(--surface2);border:1px solid var(--line);
+    border-radius:3px;color:var(--cyan);font-family:'IBM Plex Mono',monospace;
+    max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .ai-sources a:hover{border-color:var(--cyan);}
+  .ai-spinner{
+    display:inline-block;width:14px;height:14px;border:2px solid var(--line);
+    border-top-color:var(--amber);border-radius:50%;
+    animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .ai-lock-overlay{
+    padding:28px 20px;text-align:center;border:1px dashed var(--line);
+    border-radius:var(--radius);background:rgba(0,0,0,.22);
+    color:var(--muted);font-size:13px;line-height:1.6;
+  }
+  .ai-lock-overlay strong{color:var(--amber);display:block;font-size:14px;margin-bottom:6px;}
+
   /* ── CONTROLS ──────────────────────────────────────────────────────── */
   .controls{
     position:sticky;top:0;z-index:40;
@@ -504,6 +662,14 @@
     h1{font-size:clamp(26px,9vw,42px);line-height:1.05;}
     .lede{font-size:13px;line-height:1.6;max-width:100%;}
     .header-stats{gap:14px 20px;margin-top:22px;padding-top:18px;}
+    .db-update-bar{padding:9px 11px;font-size:10.5px;gap:8px;}
+    .update-reminder-banner{padding:10px 12px;font-size:12px;}
+    .reminder-actions{width:100%;}
+    .reminder-actions .btn{flex:1 1 auto;justify-content:center;}
+    .ai-grid{grid-template-columns:1fr;}
+    .ai-body{padding:14px 16px 20px;max-height:calc(100vh - 165px);}
+    .ai-tabs{padding:0 12px;}
+    .ai-tab{padding:10px 12px;font-size:10.5px;}
     .stat-item{flex:1 1 calc(50% - 11px);min-width:0;}
     .stat-num{font-size:22px;}
     .stat-lbl{font-size:9.5px;letter-spacing:.1em;}
@@ -638,6 +804,22 @@
 
   <h1>MOBENG CAR DATABASE</h1>
   <p class="lede">Basis data spesifikasi oli mesin, oli transmisi, kode mesin, dan jenis transmisi untuk mobil bensin, diesel, hybrid <span class="amp">&amp;</span> listrik di Indonesia — mencakup merek Jepang, Korea, Eropa, Tiongkok &amp; Amerika.<br>Powered by <strong style="color:var(--text);font-weight:600;">BOA — Base Of Advancement</strong>.</p>
+  <div class="db-update-bar" id="dbUpdateBar">
+    <div class="db-update-meta">
+      <span class="db-update-dot"></span>
+      <span>Update Database Terakhir: <span class="db-update-date" id="dbLastUpdated">Memuat…</span></span>
+      <span id="dbUpdateAgo"></span>
+    </div>
+    <span class="db-update-pill" id="dbUpdateNext">Jadwal update rutin: setiap 1 bulan</span>
+  </div>
+  <div class="update-reminder-banner" id="updateReminderBanner" role="alert">
+    <div id="updateReminderText"></div>
+    <div class="reminder-actions">
+      <button class="btn btn-ai" id="btnReminderAi" type="button">🧠 Update via Otak AI</button>
+      <button class="btn btn-amber" id="btnReminderUpdate" type="button">Update Manual (Admin)</button>
+      <button class="btn" id="btnReminderDismiss" type="button">Ingatkan Nanti</button>
+    </div>
+  </div>
   <div class="header-stats">
     <div class="stat-item"><div class="stat-num" id="stat-total">—</div><div class="stat-lbl">Konfigurasi Mesin</div></div>
     <div class="stat-item"><div class="stat-num" id="stat-brands">—</div><div class="stat-lbl">Merek</div></div>
@@ -682,6 +864,10 @@
     <button class="btn" id="btnExport" title="Export ke CSV">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       CSV
+    </button>
+    <button class="btn btn-ai" id="btnAiBrain" title="Otak AI — Grounded Research & Pengaturan AI">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 1 4 4v1a3 3 0 0 1 3 3v1a3 3 0 0 1-1.5 2.6A4 4 0 0 1 16 21h-1a3 3 0 0 1-3-3v-1"/><path d="M12 2a4 4 0 0 0-4 4v1a3 3 0 0 0-3 3v1a3 3 0 0 0 1.5 2.6A4 4 0 0 0 8 21h1a3 3 0 0 0 3-3V2"/></svg>
+      Otak AI
     </button>
     <button class="btn" id="btnAdmin" title="Admin Panel">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
@@ -795,6 +981,136 @@
     <div class="admin-actions">
       <button class="btn" id="adminCancel">Batal</button>
       <button class="btn btn-amber" id="adminSave">Simpan Data</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ OTAK AI MODAL (GROUNDED RESEARCH & PENGATURAN AI) ═══════════════════ -->
+<div class="admin-modal" id="aiModal">
+  <div class="admin-panel ai-panel">
+    <div class="admin-header">
+      <h2>🧠 Otak AI — Grounded Research</h2>
+      <button class="modal-close" id="aiClose">✕</button>
+    </div>
+    <div style="padding:14px 24px 10px;">
+      <div class="key-prompt">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted2);letter-spacing:.06em;">ADMIN KEY:</span>
+        <input type="password" id="aiAdminKey" placeholder="Masukkan admin key untuk akses Otak AI…" autocomplete="new-password">
+        <button class="btn btn-amber" id="btnAiLoadSettings" type="button" style="padding:7px 12px;font-size:10px;">Buka Akses</button>
+      </div>
+    </div>
+    <div class="ai-tabs" id="aiTabsBar" style="display:none;">
+      <button class="ai-tab active" data-tab="research" type="button">🔎 Riset &amp; Update DB</button>
+      <button class="ai-tab" data-tab="settings" type="button">⚙️ Pengaturan AI</button>
+    </div>
+    <div class="ai-body">
+      <div class="ai-lock-overlay" id="aiLockNotice">
+        <strong>🔒 Akses Terkunci — Khusus Admin</strong>
+        Masukkan <strong>Admin Key</strong> di atas lalu klik <strong>Buka Akses</strong> untuk melihat pengaturan AI, status API Key, dan menjalankan Grounded Research.<br>
+        <span style="font-size:11.5px;color:var(--muted2);">API Key AI tersimpan aman di server dan tidak pernah ditampilkan ke pengguna tanpa autentikasi Admin.</span>
+      </div>
+      <!-- TAB 1: GROUNDED RESEARCH -->
+      <div class="ai-section" id="aiTabResearch">
+        <div class="ai-grid">
+          <div class="ai-field">
+            <label>Fokus Riset Pasar Indonesia</label>
+            <select id="aiFocusPreset">
+              <option value="all">Semua Merek &amp; Model di Indonesia (Menyeluruh)</option>
+              <option value="latest">Rilisan Terbaru 2024–2026 (IIMS / GIIAS / ATPM)</option>
+              <option value="ev_hybrid">Khusus Mobil Listrik (BEV) &amp; Hybrid (HEV / PHEV)</option>
+              <option value="new_brands">Khusus Merek Baru di Indonesia</option>
+              <option value="custom">Kustom (Tulis Merek / Segmen Spesifik)</option>
+            </select>
+          </div>
+          <div class="ai-field">
+            <label>Maksimal Temuan per Scan</label>
+            <select id="aiMaxItems">
+              <option value="10">10 Model / Varian</option>
+              <option value="20" selected>20 Model / Varian (Disarankan)</option>
+              <option value="30">30 Model / Varian</option>
+            </select>
+          </div>
+          <div class="ai-field full" id="aiCustomFocusWrap" style="display:none;">
+            <label>Fokus Merek / Segmen Kustom</label>
+            <input id="aiCustomFocus" placeholder="Contoh: Denza, Jaecoo, Zeekr, Lexus, atau SUV Diesel terbaru">
+          </div>
+        </div>
+
+        <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <button class="btn btn-amber" id="btnAiDiscover" type="button">🔎 Mulai Grounded Research (Scan Database)</button>
+          <span class="ai-hint" id="aiActiveConfigHint" style="margin-top:0;">Pastikan API Key &amp; Model sudah diatur di tab Pengaturan AI.</span>
+        </div>
+
+        <div class="ai-status-box" id="aiResearchStatus"></div>
+
+        <!-- PANEL KONFIRMASI AWAL -->
+        <div class="ai-confirm-card" id="aiConfirmCard" style="display:none;">
+          <div class="ai-confirm-stats" id="aiConfirmStats"></div>
+          <div id="aiConfirmSummary" style="font-size:13px;line-height:1.55;color:var(--text);"></div>
+          <div class="ai-sources" id="aiConfirmSources"></div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;flex-wrap:wrap;gap:8px;">
+            <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);">PILIH KENDARAAN YANG AKAN DILENGKAPI &amp; DITAMBAHKAN:</span>
+            <div style="display:flex;gap:8px;">
+              <button class="btn" id="btnCandAll" type="button" style="padding:5px 10px;font-size:10px;">Pilih Semua</button>
+              <button class="btn" id="btnCandNone" type="button" style="padding:5px 10px;font-size:10px;">Kosongkan</button>
+            </div>
+          </div>
+
+          <div class="ai-cand-list" id="aiCandList"></div>
+
+          <div style="padding:10px 12px;background:rgba(0,0,0,.25);border-radius:var(--radius);border:1px solid var(--line);font-size:12.5px;margin-bottom:12px;" id="aiConfirmQuestion"></div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-amber" id="btnAiConfirmApply" type="button">✓ Ya, Lengkapi &amp; Tambahkan ke Database</button>
+            <button class="btn" id="btnAiCancelConfirm" type="button">Batal</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: PENGATURAN AI -->
+      <div class="ai-section" id="aiTabSettings">
+        <div class="ai-grid">
+          <div class="ai-field">
+            <label>Provider AI</label>
+            <select id="aiProvider"></select>
+          </div>
+          <div class="ai-field">
+            <label>Base URL API</label>
+            <input id="aiBaseUrl" placeholder="https://generativelanguage.googleapis.com/v1beta">
+          </div>
+          <div class="ai-field full">
+            <label>API Key AI <span id="aiKeySavedBadge" style="color:var(--teal);margin-left:8px;"></span></label>
+            <div class="ai-inline">
+              <input type="password" id="aiApiKey" placeholder="Masukkan API Key baru (kosongkan jika tidak ingin mengubah key tersimpan)" autocomplete="new-password">
+              <button class="btn" id="btnToggleApiKey" type="button" style="padding:9px 12px;">Lihat</button>
+            </div>
+          </div>
+          <div class="ai-field full">
+            <label>Model AI yang Digunakan</label>
+            <div class="ai-inline">
+              <select id="aiModelSelect"></select>
+              <button class="btn" id="btnFetchAiModels" type="button">🔄 Ambil Model</button>
+            </div>
+            <input id="aiModelCustom" placeholder="Atau ketik nama model kustom secara manual…" style="margin-top:8px;">
+            <div class="ai-hint">Untuk grounded research terbaik gunakan <code>gemini-2.5-flash</code> / <code>gemini-2.5-pro</code> (Google), <code>sonar-pro</code> (Perplexity), <code>gpt-4o-search-preview</code> (OpenAI), atau model <code>:online</code> di OpenRouter.</div>
+          </div>
+          <div class="ai-field full">
+            <label class="ai-check">
+              <input type="checkbox" id="aiEnableGrounding" checked>
+              <span>Aktifkan <strong>Grounded Web Search</strong> (AI mencari data terbaru langsung dari web / ATPM Indonesia)</span>
+            </label>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-amber" id="btnSaveAiSettings" type="button">💾 Simpan Pengaturan AI</button>
+          <button class="btn btn-ai" id="btnTestAiConn" type="button">🧪 Tes Koneksi &amp; Grounding</button>
+        </div>
+
+        <div class="ai-status-box" id="aiSettingsStatus"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -914,6 +1230,90 @@ function renderVariantSelect() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════
+// DB LAST UPDATE & MONTHLY REMINDER
+// ═══════════════════════════════════════════════════════════════════════
+function formatTanggalID(isoStr, withTime = true) {
+  if (!isoStr) return '—';
+  const d = new Date(isoStr);
+  if (isNaN(d.getTime())) return '—';
+  const opts = {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Jakarta'
+  };
+  if (withTime) {
+    opts.hour = '2-digit';
+    opts.minute = '2-digit';
+  }
+  const formatted = new Intl.DateTimeFormat('id-ID', opts).format(d);
+  return withTime ? `${formatted} WIB` : formatted;
+}
+
+function renderDbUpdateStatus(s) {
+  const bar = document.getElementById('dbUpdateBar');
+  const elDate = document.getElementById('dbLastUpdated');
+  const elAgo = document.getElementById('dbUpdateAgo');
+  const elNext = document.getElementById('dbUpdateNext');
+  const banner = document.getElementById('updateReminderBanner');
+  const bannerText = document.getElementById('updateReminderText');
+  if (!bar || !s || !s.last_updated) return;
+
+  const daysSince = Math.max(0, parseInt(s.days_since_update || 0, 10));
+  const daysUntil = Math.max(0, parseInt(s.days_until_due || 0, 10));
+  const isDue = Boolean(s.update_due);
+  const isNear = !isDue && daysUntil <= 7;
+
+  elDate.textContent = formatTanggalID(s.last_updated, true);
+  elAgo.textContent = daysSince === 0 ? '(Hari ini)' : `(${daysSince} hari yang lalu)`;
+
+  bar.classList.remove('warn', 'due');
+  const nextDateStr = formatTanggalID(s.next_update_due, false);
+
+  if (isDue) {
+    bar.classList.add('due');
+    elNext.textContent = `⚠ Waktunya update bulanan! (Lewat jadwal ${nextDateStr})`;
+  } else if (isNear) {
+    bar.classList.add('warn');
+    elNext.textContent = `⏰ Update bulanan berikutnya: ${nextDateStr} (${daysUntil} hari lagi)`;
+  } else {
+    elNext.textContent = `✓ Terkini · Jadwal update bulanan berikutnya: ${nextDateStr} (${daysUntil} hari lagi)`;
+  }
+
+  // Pengingat banner untuk update setiap bulan
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const dismissedDay = localStorage.getItem('mobeng_update_reminder_dismissed');
+
+  if ((isDue || isNear) && dismissedDay !== todayKey) {
+    if (isDue) {
+      bannerText.innerHTML =
+        `<strong>🔔 Pengingat Update Bulanan:</strong> Database terakhir diperbarui pada <strong>${formatTanggalID(s.last_updated, false)}</strong> (${daysSince} hari lalu). ` +
+        `Sudah melewati siklus update 1 bulan — silakan periksa &amp; perbarui data kendaraan terbaru, spesifikasi oli, coolant, serta baterai traksi.`;
+    } else {
+      bannerText.innerHTML =
+        `<strong>⏰ Jadwal Update Bulanan Mendekat:</strong> Sisa <strong>${daysUntil} hari</strong> menuju jadwal update rutin (${nextDateStr}). ` +
+        `Pastikan database tetap diperbarui setiap bulan untuk menjaga akurasi spesifikasi kendaraan.`;
+    }
+    banner.classList.add('show');
+  } else {
+    banner.classList.remove('show');
+  }
+}
+
+document.getElementById('btnReminderAi').onclick = () => {
+  openAiModal('research');
+};
+document.getElementById('btnReminderUpdate').onclick = () => {
+  openAdminForm();
+};
+document.getElementById('btnReminderDismiss').onclick = () => {
+  const todayKey = new Date().toISOString().slice(0, 10);
+  localStorage.setItem('mobeng_update_reminder_dismissed', todayKey);
+  document.getElementById('updateReminderBanner').classList.remove('show');
+  toast('Pengingat disembunyikan untuk hari ini.');
+};
+
+// ═══════════════════════════════════════════════════════════════════════
 // INIT: load stats, brands, models, categories
 // ═══════════════════════════════════════════════════════════════════════
 async function init() {
@@ -927,6 +1327,7 @@ async function init() {
     animNum('stat-diesel',  parseInt(s.diesel));
     animNum('stat-hybrid',  parseInt(s.hybrid || 0));
     animNum('stat-listrik', parseInt(s.listrik || 0));
+    renderDbUpdateStatus(s);
   } catch(e) { console.warn('stats:', e.message); }
 
   // Brands dropdown
@@ -1352,6 +1753,7 @@ document.getElementById('adminSave').onclick = async () => {
       document.getElementById('stat-diesel').textContent  = parseInt(s.diesel).toLocaleString('id-ID');
       document.getElementById('stat-hybrid').textContent  = parseInt(s.hybrid || 0).toLocaleString('id-ID');
       document.getElementById('stat-listrik').textContent = parseInt(s.listrik || 0).toLocaleString('id-ID');
+      renderDbUpdateStatus(s);
     });
   } catch(e) { toast(e.message, 'error'); }
 };
@@ -1443,8 +1845,444 @@ document.getElementById('fuelToggle').addEventListener('click', e => {
 });
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { closeModal(); closeAdmin(); }
+  if (e.key === 'Escape') { closeModal(); closeAdmin(); closeAiModal(); }
 });
+
+// ═══════════════════════════════════════════════════════════════════════
+// OTAK AI — PENGATURAN & GROUNDED RESEARCH ENGINE
+// ═══════════════════════════════════════════════════════════════════════
+let aiPresets = {};
+let aiDiscoveredCandidates = [];
+let aiUnlocked = false;
+let aiActiveTab = 'research';
+
+function setAiLocked(locked) {
+  aiUnlocked = !locked;
+  document.getElementById('aiLockNotice').style.display = locked ? 'block' : 'none';
+  document.getElementById('aiTabsBar').style.display = locked ? 'none' : 'flex';
+  if (locked) {
+    document.getElementById('aiTabResearch').classList.remove('active');
+    document.getElementById('aiTabSettings').classList.remove('active');
+    document.getElementById('aiApiKey').value = '';
+    document.getElementById('aiApiKey').type = 'password';
+    document.getElementById('btnToggleApiKey').textContent = 'Lihat';
+    document.getElementById('aiKeySavedBadge').textContent = '';
+  } else {
+    switchAiTab(aiActiveTab || 'research');
+  }
+}
+
+function getAiAdminKey() {
+  const k = (document.getElementById('aiAdminKey').value || document.getElementById('adminKey').value || '').trim();
+  if (k) {
+    document.getElementById('aiAdminKey').value = k;
+    document.getElementById('adminKey').value = k;
+  }
+  return k;
+}
+
+function setAiStatus(boxId, html, type = '') {
+  const el = document.getElementById(boxId);
+  el.className = `ai-status-box show ${type}`;
+  el.innerHTML = html;
+}
+
+function hideAiStatus(boxId) {
+  const el = document.getElementById(boxId);
+  el.className = 'ai-status-box';
+  el.innerHTML = '';
+}
+
+function switchAiTab(tabName) {
+  aiActiveTab = tabName;
+  if (!aiUnlocked) return;
+  document.querySelectorAll('.ai-tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.tab === tabName);
+  });
+  document.getElementById('aiTabResearch').classList.toggle('active', tabName === 'research');
+  document.getElementById('aiTabSettings').classList.toggle('active', tabName === 'settings');
+}
+
+document.querySelectorAll('.ai-tab').forEach(btn => {
+  btn.addEventListener('click', () => switchAiTab(btn.dataset.tab));
+});
+
+async function loadAiPresets() {
+  if (Object.keys(aiPresets).length) return;
+  try {
+    aiPresets = await apiFetch('/api/ai/presets');
+    const sel = document.getElementById('aiProvider');
+    sel.innerHTML = '';
+    Object.entries(aiPresets).forEach(([key, p]) => {
+      const o = document.createElement('option');
+      o.value = key;
+      o.textContent = p.name;
+      sel.appendChild(o);
+    });
+    populateAiModelSelect(sel.value || 'gemini');
+  } catch (e) { console.warn('ai presets:', e.message); }
+}
+
+function populateAiModelSelect(providerKey, selectedModel = '', customModels = null) {
+  const preset = aiPresets[providerKey] || { models: [], default_model: '' };
+  const list = customModels && customModels.length ? customModels : (preset.models || []);
+  const sel = document.getElementById('aiModelSelect');
+  sel.innerHTML = '';
+
+  const allModels = [...new Set([...(selectedModel ? [selectedModel] : []), ...list])].filter(Boolean);
+  if (!allModels.length) {
+    const o = document.createElement('option');
+    o.value = '';
+    o.textContent = '— Ketik model di kolom bawah —';
+    sel.appendChild(o);
+  } else {
+    allModels.forEach(m => {
+      const o = document.createElement('option');
+      o.value = m;
+      o.textContent = m;
+      if (selectedModel && m === selectedModel) o.selected = true;
+      sel.appendChild(o);
+    });
+  }
+  document.getElementById('aiModelCustom').value = selectedModel || sel.value || preset.default_model || '';
+}
+
+async function loadAiSettingsFromServer(silent = false) {
+  const key = getAiAdminKey();
+  if (!key) {
+    setAiLocked(true);
+    if (!silent) toast('Masukkan Admin Key terlebih dahulu.', 'error');
+    return;
+  }
+  try {
+    const cfg = await apiFetch('/api/ai/settings', { headers: { 'x-admin-key': key } });
+    setAiLocked(false);
+    document.getElementById('aiProvider').value = cfg.provider || 'gemini';
+    document.getElementById('aiBaseUrl').value = cfg.base_url || '';
+    document.getElementById('aiApiKey').value = '';
+    document.getElementById('aiEnableGrounding').checked = cfg.enable_grounding !== false;
+    populateAiModelSelect(cfg.provider || 'gemini', cfg.model || '');
+
+    const badge = document.getElementById('aiKeySavedBadge');
+    badge.textContent = cfg.has_api_key ? `✓ Tersimpan (${cfg.api_key_masked})` : 'Belum diisi';
+
+    const hint = document.getElementById('aiActiveConfigHint');
+    hint.innerHTML = cfg.has_api_key
+      ? `Aktif: <strong style="color:var(--teal);">${cfg.provider.toUpperCase()}</strong> · <code>${cfg.model}</code> ${cfg.enable_grounding ? '· 🌐 Grounded' : ''}`
+      : `<span style="color:var(--amber);">⚠ API Key belum diisi — buka tab Pengaturan AI.</span>`;
+
+    if (!silent) toast('Akses Admin terverifikasi & pengaturan AI dimuat.');
+  } catch (e) {
+    setAiLocked(true);
+    if (!silent) toast(e.message, 'error');
+  }
+}
+
+async function openAiModal(tab = 'research') {
+  await loadAiPresets();
+  aiActiveTab = tab;
+  setAiLocked(true);
+  const existingKey = document.getElementById('adminKey').value;
+  if (existingKey && !document.getElementById('aiAdminKey').value) {
+    document.getElementById('aiAdminKey').value = existingKey;
+  }
+  document.getElementById('aiModal').classList.add('open');
+  if (getAiAdminKey()) {
+    loadAiSettingsFromServer(true);
+  }
+}
+
+function closeAiModal() {
+  document.getElementById('aiModal').classList.remove('open');
+  document.getElementById('aiApiKey').value = '';
+  document.getElementById('aiApiKey').type = 'password';
+  document.getElementById('btnToggleApiKey').textContent = 'Lihat';
+}
+
+document.getElementById('aiAdminKey').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); loadAiSettingsFromServer(false); }
+});
+
+document.getElementById('btnAiBrain').onclick = () => openAiModal('research');
+document.getElementById('aiClose').onclick = closeAiModal;
+document.getElementById('aiModal').onclick = e => { if (e.target.id === 'aiModal') closeAiModal(); };
+document.getElementById('btnAiLoadSettings').onclick = () => loadAiSettingsFromServer(false);
+
+document.getElementById('aiProvider').addEventListener('change', e => {
+  const p = aiPresets[e.target.value];
+  if (p) {
+    document.getElementById('aiBaseUrl').value = p.base_url || '';
+    populateAiModelSelect(e.target.value, p.default_model || '');
+  }
+});
+
+document.getElementById('aiModelSelect').addEventListener('change', e => {
+  if (e.target.value) document.getElementById('aiModelCustom').value = e.target.value;
+});
+
+document.getElementById('btnToggleApiKey').onclick = () => {
+  const inp = document.getElementById('aiApiKey');
+  const btn = document.getElementById('btnToggleApiKey');
+  const isPwd = inp.type === 'password';
+  inp.type = isPwd ? 'text' : 'password';
+  btn.textContent = isPwd ? 'Sembunyikan' : 'Lihat';
+};
+
+document.getElementById('aiFocusPreset').addEventListener('change', e => {
+  document.getElementById('aiCustomFocusWrap').style.display = e.target.value === 'custom' ? 'block' : 'none';
+});
+
+document.getElementById('btnFetchAiModels').onclick = async () => {
+  const key = getAiAdminKey();
+  if (!key) { toast('Masukkan Admin Key terlebih dahulu.', 'error'); return; }
+  const btn = document.getElementById('btnFetchAiModels');
+  btn.disabled = true;
+  btn.textContent = 'Memuat…';
+  try {
+    const res = await apiFetch('/api/ai/models', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-key': key },
+      body: JSON.stringify({
+        provider: document.getElementById('aiProvider').value,
+        base_url: document.getElementById('aiBaseUrl').value,
+        api_key:  document.getElementById('aiApiKey').value
+      })
+    });
+    const currentModel = document.getElementById('aiModelCustom').value;
+    populateAiModelSelect(document.getElementById('aiProvider').value, currentModel, res.models);
+    toast(res.live ? `Berhasil mengambil ${res.models.length} model dari provider!` : (res.note || 'Daftar preset dimuat.'));
+  } catch (e) {
+    toast(e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔄 Ambil Model';
+  }
+};
+
+document.getElementById('btnSaveAiSettings').onclick = async () => {
+  const key = getAiAdminKey();
+  if (!key) { toast('Masukkan Admin Key terlebih dahulu.', 'error'); return; }
+  const model = (document.getElementById('aiModelCustom').value || document.getElementById('aiModelSelect').value || '').trim();
+  try {
+    const res = await apiFetch('/api/ai/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'x-admin-key': key },
+      body: JSON.stringify({
+        provider: document.getElementById('aiProvider').value,
+        base_url: document.getElementById('aiBaseUrl').value,
+        api_key:  document.getElementById('aiApiKey').value,
+        model,
+        enable_grounding: document.getElementById('aiEnableGrounding').checked
+      })
+    });
+    document.getElementById('aiApiKey').value = '';
+    document.getElementById('aiKeySavedBadge').textContent = res.has_api_key ? `✓ Tersimpan (${res.api_key_masked})` : 'Belum diisi';
+    setAiStatus('aiSettingsStatus', `✓ Pengaturan AI berhasil disimpan (<strong>${res.provider.toUpperCase()}</strong> · <code>${res.model}</code>).`, 'ok');
+    loadAiSettingsFromServer(true);
+    toast('Pengaturan AI tersimpan!');
+  } catch (e) {
+    setAiStatus('aiSettingsStatus', `✕ Gagal menyimpan: ${e.message}`, 'err');
+  }
+};
+
+document.getElementById('btnTestAiConn').onclick = async () => {
+  const key = getAiAdminKey();
+  if (!key) { toast('Masukkan Admin Key terlebih dahulu.', 'error'); return; }
+  const model = (document.getElementById('aiModelCustom').value || document.getElementById('aiModelSelect').value || '').trim();
+  setAiStatus('aiSettingsStatus', `<span class="ai-spinner"></span>Menguji koneksi &amp; grounded search ke provider AI…`);
+  try {
+    const res = await apiFetch('/api/ai/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-key': key },
+      body: JSON.stringify({
+        provider: document.getElementById('aiProvider').value,
+        base_url: document.getElementById('aiBaseUrl').value,
+        api_key:  document.getElementById('aiApiKey').value,
+        model,
+        enable_grounding: document.getElementById('aiEnableGrounding').checked
+      })
+    });
+    setAiStatus(
+      'aiSettingsStatus',
+      `✓ <strong>Koneksi Berhasil!</strong> (${res.latency_ms} ms · ${res.grounded ? `🌐 Grounded (${res.sources_count} sumber)` : 'Standard Mode'})<br><span style="color:var(--muted);">${res.reply}</span>`,
+      'ok'
+    );
+  } catch (e) {
+    setAiStatus('aiSettingsStatus', `✕ <strong>Tes Koneksi Gagal:</strong> ${e.message}`, 'err');
+  }
+};
+
+// ── TAHAP 1: DISCOVERY & KONFIRMASI AWAL ────────────────────────────────────
+function updateConfirmButtonLabel() {
+  const checked = document.querySelectorAll('.ai-cand-chk:checked').length;
+  const btn = document.getElementById('btnAiConfirmApply');
+  btn.textContent = `✓ Ya, Lengkapi & Tambahkan (${checked} Kendaraan)`;
+  btn.disabled = checked === 0;
+}
+
+document.getElementById('btnCandAll').onclick = () => {
+  document.querySelectorAll('.ai-cand-chk').forEach(c => { c.checked = true; });
+  updateConfirmButtonLabel();
+};
+document.getElementById('btnCandNone').onclick = () => {
+  document.querySelectorAll('.ai-cand-chk').forEach(c => { c.checked = false; });
+  updateConfirmButtonLabel();
+};
+document.getElementById('btnAiCancelConfirm').onclick = () => {
+  document.getElementById('aiConfirmCard').style.display = 'none';
+  aiDiscoveredCandidates = [];
+};
+
+document.getElementById('btnAiDiscover').onclick = async () => {
+  const key = getAiAdminKey();
+  if (!key) { toast('Masukkan Admin Key terlebih dahulu.', 'error'); return; }
+
+  const focusPreset = document.getElementById('aiFocusPreset').value;
+  const focus = focusPreset === 'custom'
+    ? (document.getElementById('aiCustomFocus').value.trim() || 'all')
+    : focusPreset;
+  const maxItems = parseInt(document.getElementById('aiMaxItems').value || '20', 10);
+
+  const btn = document.getElementById('btnAiDiscover');
+  btn.disabled = true;
+  document.getElementById('aiConfirmCard').style.display = 'none';
+  setAiStatus(
+    'aiResearchStatus',
+    `<span class="ai-spinner"></span>Otak AI sedang melakukan <strong>Grounded Web Research</strong> membandingkan pasar otomotif Indonesia dengan database saat ini… (estimasi 15–45 detik)`
+  );
+
+  try {
+    const res = await apiFetch('/api/ai/discover', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-key': key },
+      body: JSON.stringify({ focus, maxItems })
+    });
+
+    aiDiscoveredCandidates = res.candidates || [];
+    if (!aiDiscoveredCandidates.length) {
+      setAiStatus('aiResearchStatus', `✓ Riset selesai: Tidak ditemukan kendaraan baru yang belum ada di database untuk fokus ini.`, 'ok');
+      return;
+    }
+
+    hideAiStatus('aiResearchStatus');
+
+    const newBrandsHtml = res.new_brands && res.new_brands.length
+      ? ` (${res.new_brands.join(', ')})`
+      : '';
+    document.getElementById('aiConfirmStats').innerHTML = `
+      <div class="ai-stat-chip"><strong>${res.new_brands_count}</strong>Merek Baru${newBrandsHtml}</div>
+      <div class="ai-stat-chip"><strong>${res.new_models_count}</strong>Model / Varian Baru</div>
+      <div class="ai-stat-chip">${res.grounded ? `🌐 Grounded (${(res.sources || []).length} sumber)` : '🧠 AI Knowledge'}</div>
+    `;
+
+    document.getElementById('aiConfirmSummary').textContent = res.ringkasan_riset || '';
+
+    const srcWrap = document.getElementById('aiConfirmSources');
+    srcWrap.innerHTML = (res.sources || []).map(s =>
+      `<a href="${s.url}" target="_blank" rel="noopener noreferrer" title="${s.title}">🔗 ${s.title}</a>`
+    ).join('');
+
+    const listEl = document.getElementById('aiCandList');
+    listEl.innerHTML = aiDiscoveredCandidates.map((c, idx) => `
+      <label class="ai-cand-item">
+        <input type="checkbox" class="ai-cand-chk" data-idx="${idx}" checked onchange="updateConfirmButtonLabel()">
+        <div>
+          <div class="ai-cand-title">${c.merek} — ${c.model}${c.is_new_brand ? '<span class="ai-badge-new">MEREK BARU</span>' : ''}</div>
+          <div class="ai-cand-meta">${c.tahun} · ${c.kategori} · ${c.bahan_bakar}</div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${c.alasan || ''}</div>
+        </div>
+      </label>
+    `).join('');
+
+    document.getElementById('aiConfirmQuestion').innerHTML =
+      `<strong>Konfirmasi Update Database:</strong> Ditemukan <strong>${res.new_brands_count} merek baru</strong> dan <strong>${res.new_models_count} model/varian baru</strong> yang belum ada di database. ` +
+      `Apakah Anda setuju agar Otak AI melakukan riset mendalam (26 kolom: mesin, oli, transmisi, coolant, aki, baterai traksi, rem, ban, aftermarket) dan menambahkannya ke database sekarang?`;
+
+    updateConfirmButtonLabel();
+    document.getElementById('aiConfirmCard').style.display = 'block';
+  } catch (e) {
+    setAiStatus('aiResearchStatus', `✕ <strong>Gagal melakukan riset:</strong> ${e.message}`, 'err');
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+// ── TAHAP 2: EKSEKUSI ENRICHMENT & INSERT SETELAH KONFIRMASI USER ───────────
+document.getElementById('btnAiConfirmApply').onclick = async () => {
+  const key = getAiAdminKey();
+  if (!key) { toast('Masukkan Admin Key terlebih dahulu.', 'error'); return; }
+
+  const selected = [];
+  document.querySelectorAll('.ai-cand-chk:checked').forEach(chk => {
+    const idx = parseInt(chk.dataset.idx, 10);
+    if (aiDiscoveredCandidates[idx]) selected.push(aiDiscoveredCandidates[idx]);
+  });
+  if (!selected.length) { toast('Pilih minimal 1 kendaraan.', 'error'); return; }
+
+  const btnApply = document.getElementById('btnAiConfirmApply');
+  const btnCancel = document.getElementById('btnAiCancelConfirm');
+  btnApply.disabled = true;
+  btnCancel.disabled = true;
+
+  setAiStatus(
+    'aiResearchStatus',
+    `<span class="ai-spinner"></span>Otak AI sedang melengkapi 26 spesifikasi teknis untuk <strong>${selected.length} kendaraan</strong> (diproses per batch 4 kendaraan dengan grounded research) dan menyimpannya ke PostgreSQL… Mohon tunggu.`
+  );
+
+  try {
+    const res = await apiFetch('/api/ai/apply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-key': key },
+      body: JSON.stringify({ candidates: selected })
+    });
+
+    const addedList = (res.inserted_items || []).map(x => `<li><strong>${x.merek}</strong> ${x.model} (${x.tahun}) — ${x.bahan_bakar}</li>`).join('');
+    const errHtml = (res.errors && res.errors.length)
+      ? `<div style="color:#ff8a75;margin-top:8px;">Catatan error: ${res.errors.join(' | ')}</div>`
+      : '';
+
+    setAiStatus(
+      'aiResearchStatus',
+      `✓ <strong>Update Database Selesai!</strong> Ditambahkan: <strong>${res.inserted}</strong> kendaraan · Dilewati (duplikat): <strong>${res.skipped}</strong>` +
+      (addedList ? `<ul style="margin:8px 0 0 18px;max-height:180px;overflow-y:auto;">${addedList}</ul>` : '') +
+      errHtml,
+      'ok'
+    );
+
+    document.getElementById('aiConfirmCard').style.display = 'none';
+    aiDiscoveredCandidates = [];
+    toast(`${res.inserted} kendaraan baru berhasil ditambahkan oleh Otak AI!`);
+
+    // Refresh grid, stats, last_updated, dan dropdown merek/model
+    fetchAndLoad();
+    apiFetch('/api/stats').then(s => {
+      document.getElementById('stat-total').textContent   = parseInt(s.total).toLocaleString('id-ID');
+      document.getElementById('stat-brands').textContent  = parseInt(s.brands).toLocaleString('id-ID');
+      document.getElementById('stat-models').textContent  = parseInt(s.models).toLocaleString('id-ID');
+      document.getElementById('stat-bensin').textContent  = parseInt(s.bensin).toLocaleString('id-ID');
+      document.getElementById('stat-diesel').textContent  = parseInt(s.diesel).toLocaleString('id-ID');
+      document.getElementById('stat-hybrid').textContent  = parseInt(s.hybrid || 0).toLocaleString('id-ID');
+      document.getElementById('stat-listrik').textContent = parseInt(s.listrik || 0).toLocaleString('id-ID');
+      renderDbUpdateStatus(s);
+    });
+    apiFetch('/api/brands').then(brands => {
+      const sel = document.getElementById('filterBrand');
+      const cur = sel.value;
+      sel.innerHTML = '<option value="">Semua Merek</option>';
+      brands.forEach(b => {
+        const o = document.createElement('option'); o.value = b; o.textContent = b;
+        if (b === cur) o.selected = true;
+        sel.appendChild(o);
+      });
+    });
+    loadModelsAndVariants(state.brand);
+  } catch (e) {
+    setAiStatus('aiResearchStatus', `✕ <strong>Gagal menerapkan update:</strong> ${e.message}`, 'err');
+  } finally {
+    btnApply.disabled = false;
+    btnCancel.disabled = false;
+  }
+};
 
 // ═══════════════════════════════════════════════════════════════════════
 // BOOT

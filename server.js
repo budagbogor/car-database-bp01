@@ -5,6 +5,7 @@ const express  = require('express');
 const cors     = require('cors');
 const path     = require('path');
 const pool     = require('./db');
+const aiEngine = require('./aiEngine');
 
 const app  = express();
 const PORT = process.env.PORT || 3000;
@@ -309,15 +310,26 @@ app.get('/api/categories', async (_req, res) => {
 app.get('/api/stats', async (_req, res) => {
   try {
     const { rows } = await pool.query(`
+      WITH meta AS (
+        SELECT
+          COUNT(*)                                                                                 AS total,
+          COUNT(DISTINCT merek)                                                                    AS brands,
+          COUNT(DISTINCT merek || '|' || model)                                                    AS models,
+          COUNT(*) FILTER (WHERE bahan_bakar = 'Bensin')                                           AS bensin,
+          COUNT(*) FILTER (WHERE bahan_bakar = 'Diesel')                                           AS diesel,
+          COUNT(*) FILTER (WHERE bahan_bakar ILIKE '%Hybrid%')                                    AS hybrid,
+          COUNT(*) FILTER (WHERE bahan_bakar ILIKE '%Listrik%' AND bahan_bakar NOT ILIKE '%Bensin%') AS listrik,
+          MAX(GREATEST(COALESCE(updated_at, created_at), COALESCE(created_at, updated_at)))        AS last_updated
+        FROM kendaraan
+      )
       SELECT
-        COUNT(*)                                                                                AS total,
-        COUNT(DISTINCT merek)                                                                   AS brands,
-        COUNT(DISTINCT merek || '|' || model)                                                   AS models,
-        COUNT(*) FILTER (WHERE bahan_bakar = 'Bensin')                                          AS bensin,
-        COUNT(*) FILTER (WHERE bahan_bakar = 'Diesel')                                          AS diesel,
-        COUNT(*) FILTER (WHERE bahan_bakar ILIKE '%Hybrid%')                                   AS hybrid,
-        COUNT(*) FILTER (WHERE bahan_bakar ILIKE '%Listrik%' AND bahan_bakar NOT ILIKE '%Bensin%') AS listrik
-      FROM kendaraan
+        total, brands, models, bensin, diesel, hybrid, listrik,
+        last_updated,
+        (last_updated + INTERVAL '1 month') AS next_update_due,
+        FLOOR(EXTRACT(EPOCH FROM (NOW() - last_updated)) / 86400)::int AS days_since_update,
+        GREATEST(0, CEIL(EXTRACT(EPOCH FROM ((last_updated + INTERVAL '1 month') - NOW())) / 86400))::int AS days_until_due,
+        (NOW() >= (last_updated + INTERVAL '1 month')) AS update_due
+      FROM meta
     `);
     res.json(rows[0]);
   } catch (e) {
@@ -624,6 +636,236 @@ app.delete('/api/differential/:id', requireAdmin, async (req, res) => {
     res.json({ message: 'Data gardan berhasil dihapus.' });
   } catch (e) {
     console.error(e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// OTAK AI — PENGATURAN AI & GROUNDED RESEARCH ENGINE (ADMIN)
+// ─────────────────────────────────────────────────────────────────────────────
+async function getSavedAiConfig() {
+  const { rows } = await pool.query(
+    'SELECT provider, base_url, api_key, model, enable_grounding, updated_at FROM ai_settings WHERE id = 1'
+  );
+  if (!rows.length) {
+    return {
+      provider: 'gemini',
+      base_url: aiEngine.PROVIDER_PRESETS.gemini.base_url,
+      api_key: '',
+      model: aiEngine.PROVIDER_PRESETS.gemini.default_model,
+      enable_grounding: true,
+      updated_at: null
+    };
+  }
+  return rows[0];
+}
+
+app.get('/api/ai/presets', (_req, res) => {
+  res.json(aiEngine.PROVIDER_PRESETS);
+});
+
+app.get('/api/ai/settings', requireAdmin, async (_req, res) => {
+  try {
+    const cfg = await getSavedAiConfig();
+    res.json({
+      provider: cfg.provider,
+      base_url: cfg.base_url,
+      model: cfg.model,
+      enable_grounding: cfg.enable_grounding,
+      has_api_key: Boolean(cfg.api_key && cfg.api_key.trim()),
+      api_key_masked: aiEngine.maskApiKey(cfg.api_key),
+      updated_at: cfg.updated_at
+    });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.put('/api/ai/settings', requireAdmin, async (req, res) => {
+  try {
+    const existing = await getSavedAiConfig();
+    const provider = String(req.body.provider || existing.provider || 'gemini').toLowerCase().trim();
+    const preset   = aiEngine.PROVIDER_PRESETS[provider] || aiEngine.PROVIDER_PRESETS.custom;
+    const base_url = String(req.body.base_url || preset.base_url || '').trim();
+    const model    = String(req.body.model || preset.default_model || '').trim();
+    const enable_grounding = req.body.enable_grounding !== undefined
+      ? Boolean(req.body.enable_grounding)
+      : existing.enable_grounding;
+
+    // Hanya timpa API key jika admin memasukkan key baru yang tidak kosong
+    const incomingKey = typeof req.body.api_key === 'string' ? req.body.api_key.trim() : '';
+    const api_key = incomingKey ? incomingKey : existing.api_key;
+
+    await pool.query(
+      `INSERT INTO ai_settings (id, provider, base_url, api_key, model, enable_grounding, updated_at)
+       VALUES (1, $1, $2, $3, $4, $5, NOW())
+       ON CONFLICT (id) DO UPDATE SET
+         provider = EXCLUDED.provider,
+         base_url = EXCLUDED.base_url,
+         api_key = EXCLUDED.api_key,
+         model = EXCLUDED.model,
+         enable_grounding = EXCLUDED.enable_grounding,
+         updated_at = NOW()`,
+      [provider, base_url, api_key, model, enable_grounding]
+    );
+
+    res.json({
+      message: 'Pengaturan AI berhasil disimpan.',
+      provider,
+      base_url,
+      model,
+      enable_grounding,
+      has_api_key: Boolean(api_key),
+      api_key_masked: aiEngine.maskApiKey(api_key)
+    });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.post('/api/ai/models', requireAdmin, async (req, res) => {
+  try {
+    const saved = await getSavedAiConfig();
+    const cfg = {
+      provider: req.body.provider || saved.provider,
+      base_url: req.body.base_url || saved.base_url,
+      api_key:  (req.body.api_key && req.body.api_key.trim()) ? req.body.api_key.trim() : saved.api_key
+    };
+    const result = await aiEngine.fetchProviderModels(cfg);
+    res.json(result);
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.post('/api/ai/test', requireAdmin, async (req, res) => {
+  try {
+    const saved = await getSavedAiConfig();
+    const cfg = {
+      provider: req.body.provider || saved.provider,
+      base_url: req.body.base_url || saved.base_url,
+      model:    req.body.model || saved.model,
+      api_key:  (req.body.api_key && req.body.api_key.trim()) ? req.body.api_key.trim() : saved.api_key,
+      enable_grounding: req.body.enable_grounding !== undefined ? Boolean(req.body.enable_grounding) : saved.enable_grounding
+    };
+    const t0 = Date.now();
+    const r = await aiEngine.callAI(cfg, {
+      systemPrompt: 'Balas singkat dalam bahasa Indonesia.',
+      userPrompt: 'Sebutkan 1 mobil listrik terbaru yang populer di Indonesia saat ini dalam 1 kalimat singkat.',
+      temperature: 0.1,
+      maxTokens: 150
+    });
+    res.json({
+      ok: true,
+      latency_ms: Date.now() - t0,
+      grounded: r.grounded,
+      sources_count: (r.sources || []).length,
+      reply: r.text.slice(0, 300)
+    });
+  } catch (e) {
+    console.error(e);
+    res.status(400).json({ ok: false, error: e.message });
+  }
+});
+
+// TAHAP 1: Grounded Discovery — Scan merek & model baru yang belum ada di DB
+app.post('/api/ai/discover', requireAdmin, async (req, res) => {
+  try {
+    const cfg = await getSavedAiConfig();
+    if (!cfg.api_key || !cfg.api_key.trim()) {
+      return res.status(400).json({ error: 'API Key AI belum diatur. Silakan isi dan simpan di tab Pengaturan AI.' });
+    }
+    const { rows } = await pool.query('SELECT merek, model, tahun FROM kendaraan ORDER BY merek, model');
+    const result = await aiEngine.discoverMissingVehicles(cfg, rows, {
+      focus: req.body.focus || 'all',
+      maxItems: req.body.maxItems || 20
+    });
+    res.json(result);
+  } catch (e) {
+    console.error('AI Discover error:', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// TAHAP 2: Deep Grounded Enrichment & Insert setelah konfirmasi user
+app.post('/api/ai/apply', requireAdmin, async (req, res) => {
+  try {
+    const cfg = await getSavedAiConfig();
+    if (!cfg.api_key || !cfg.api_key.trim()) {
+      return res.status(400).json({ error: 'API Key AI belum diatur.' });
+    }
+    const candidates = Array.isArray(req.body.candidates) ? req.body.candidates : [];
+    if (!candidates.length) {
+      return res.status(400).json({ error: 'Tidak ada kendaraan yang dipilih untuk ditambahkan.' });
+    }
+
+    // Proses dalam batch 4 kendaraan agar grounded research mendalam & akurat
+    const BATCH_SIZE = 4;
+    const insertedItems = [];
+    const skippedItems = [];
+    const errors = [];
+    const allSources = [];
+
+    for (let i = 0; i < candidates.length; i += BATCH_SIZE) {
+      const batch = candidates.slice(i, i + BATCH_SIZE);
+      try {
+        const enrichedRes = await aiEngine.enrichVehicleBatch(cfg, batch);
+        if (enrichedRes.sources) allSources.push(...enrichedRes.sources);
+
+        for (const v of enrichedRes.vehicles) {
+          // Cek duplikat sebelum insert
+          const dup = await pool.query(
+            'SELECT id FROM kendaraan WHERE merek ILIKE $1 AND model ILIKE $2 LIMIT 1',
+            [v.merek, v.model]
+          );
+          if (dup.rows.length > 0) {
+            skippedItems.push({ merek: v.merek, model: v.model, reason: 'Sudah ada di database' });
+            continue;
+          }
+
+          const { rows } = await pool.query(
+            `INSERT INTO kendaraan
+               (merek, model, tahun, kategori, bahan_bakar, kode_mesin,
+                kapasitas_cc, tipe_transmisi, detail_transmisi, viskositas_oli,
+                standar_oli, kapasitas_oli, oli_transmisi,
+                tipe_coolant, kapasitas_coolant,
+                tipe_power_steering, fluida_power_steering,
+                tipe_sistem_rem, minyak_rem, ukuran_ban, merek_ban_oem, tekanan_ban,
+                tipe_aki, merek_aki_oem, baterai_traksi, rekomendasi_aftermarket)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26)
+             RETURNING id, merek, model, tahun, bahan_bakar`,
+            [
+              v.merek, v.model, v.tahun, v.kategori, v.bahan_bakar, v.kode_mesin,
+              v.kapasitas_cc, v.tipe_transmisi, v.detail_transmisi, v.viskositas_oli,
+              v.standar_oli, v.kapasitas_oli, v.oli_transmisi,
+              v.tipe_coolant, v.kapasitas_coolant,
+              v.tipe_power_steering, v.fluida_power_steering,
+              v.tipe_sistem_rem, v.minyak_rem, v.ukuran_ban, v.merek_ban_oem, v.tekanan_ban,
+              v.tipe_aki, v.merek_aki_oem, v.baterai_traksi, v.rekomendasi_aftermarket
+            ]
+          );
+          insertedItems.push(rows[0]);
+        }
+      } catch (batchErr) {
+        console.error(`AI Apply batch ${i} error:`, batchErr);
+        errors.push(`Batch ${Math.floor(i / BATCH_SIZE) + 1}: ${batchErr.message}`);
+      }
+    }
+
+    res.json({
+      inserted: insertedItems.length,
+      skipped: skippedItems.length,
+      failed: errors.length,
+      inserted_items: insertedItems,
+      skipped_items: skippedItems,
+      errors,
+      sources: allSources.slice(0, 15)
+    });
+  } catch (e) {
+    console.error('AI Apply error:', e);
     res.status(500).json({ error: e.message });
   }
 });
