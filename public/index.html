@@ -257,6 +257,45 @@
     color:var(--muted);font-size:13px;line-height:1.6;
   }
   .ai-lock-overlay strong{color:var(--amber);display:block;font-size:14px;margin-bottom:6px;}
+  .ai-progress-box{
+    display:none;margin-top:14px;padding:14px 16px;
+    background:rgba(15,17,19,.85);border:1px solid var(--amber-dim);
+    border-radius:var(--radius);
+  }
+  .ai-progress-box.show{display:block;}
+  .ai-progress-head{
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
+    font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--text);
+    margin-bottom:8px;flex-wrap:wrap;
+  }
+  .ai-progress-track{
+    width:100%;height:10px;background:var(--surface2);
+    border-radius:999px;overflow:hidden;border:1px solid var(--line);
+  }
+  .ai-progress-fill{
+    height:100%;width:0%;border-radius:999px;
+    background:linear-gradient(90deg, var(--amber), var(--teal), var(--amber));
+    background-size:200% 100%;
+    animation:aiShimmer 1.6s linear infinite;
+    transition:width .4s ease;
+  }
+  @keyframes aiShimmer{
+    0%{background-position:200% 0;}
+    100%{background-position:0 0;}
+  }
+  .ai-progress-sub{
+    margin-top:8px;font-size:11.5px;color:var(--muted);
+    display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  }
+  .ai-success-banner{
+    padding:14px 16px;border-radius:var(--radius);
+    background:linear-gradient(135deg, rgba(63,167,150,.18), rgba(76,175,125,.12));
+    border:1px solid var(--teal);color:var(--text);
+  }
+  .ai-success-title{
+    font-family:'Oswald',sans-serif;font-size:18px;letter-spacing:.04em;
+    color:#7ef0dc;margin-bottom:6px;display:flex;align-items:center;gap:8px;
+  }
 
   /* ── CONTROLS ──────────────────────────────────────────────────────── */
   .controls{
@@ -1068,6 +1107,20 @@
             <button class="btn btn-amber" id="btnAiConfirmApply" type="button">✓ Ya, Lengkapi &amp; Tambahkan ke Database</button>
             <button class="btn" id="btnAiCancelConfirm" type="button">Batal</button>
           </div>
+
+          <div class="ai-progress-box" id="aiApplyProgress">
+            <div class="ai-progress-head">
+              <span id="aiApplyProgressTitle"><span class="ai-spinner"></span>Memulai proses riset &amp; pengisian database…</span>
+              <strong style="color:var(--amber);" id="aiApplyProgressPct">0%</strong>
+            </div>
+            <div class="ai-progress-track">
+              <div class="ai-progress-fill" id="aiApplyProgressFill"></div>
+            </div>
+            <div class="ai-progress-sub">
+              <span id="aiApplyProgressDetail">Menyiapkan batch…</span>
+              <span id="aiApplyProgressTimer">⏱ 0 dtk</span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1168,12 +1221,12 @@ function togglePwdField(inputId, btn) {
   if (btn) btn.textContent = isPwd ? 'Sembunyikan' : 'Lihat';
 }
 
-function toast(msg, type='success') {
+function toast(msg, type='success', duration=3500) {
   const el = document.getElementById('toast');
   el.textContent = msg;
   el.className = `show ${type}`;
   clearTimeout(el._t);
-  el._t = setTimeout(() => { el.className = ''; }, 3000);
+  el._t = setTimeout(() => { el.className = ''; }, duration);
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -2366,39 +2419,98 @@ document.getElementById('btnAiConfirmApply').onclick = async () => {
   });
   if (!selected.length) { toast('Pilih minimal 1 kendaraan.', 'error'); return; }
 
-  const btnApply = document.getElementById('btnAiConfirmApply');
+  const btnApply  = document.getElementById('btnAiConfirmApply');
   const btnCancel = document.getElementById('btnAiCancelConfirm');
+  const progBox   = document.getElementById('aiApplyProgress');
+  const progTitle = document.getElementById('aiApplyProgressTitle');
+  const progPct   = document.getElementById('aiApplyProgressPct');
+  const progFill  = document.getElementById('aiApplyProgressFill');
+  const progDet   = document.getElementById('aiApplyProgressDetail');
+  const progTimer = document.getElementById('aiApplyProgressTimer');
+
   btnApply.disabled = true;
   btnCancel.disabled = true;
+  document.querySelectorAll('.ai-cand-chk').forEach(c => { c.disabled = true; });
+  hideAiStatus('aiResearchStatus');
 
-  setAiStatus(
-    'aiResearchStatus',
-    `<span class="ai-spinner"></span>Otak AI sedang melengkapi 26 spesifikasi teknis untuk <strong>${selected.length} kendaraan</strong> (diproses per batch 4 kendaraan dengan grounded research) dan menyimpannya ke PostgreSQL… Mohon tunggu.`
-  );
+  progBox.classList.add('show');
+  progFill.style.width = '5%';
+  progPct.textContent = '5%';
+  progBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  const startMs = Date.now();
+  const timerInterval = setInterval(() => {
+    const sec = Math.floor((Date.now() - startMs) / 1000);
+    progTimer.textContent = `⏱ ${sec} dtk`;
+  }, 500);
+
+  // Kirim per batch 2 kendaraan agar progres real-time & bebas timeout Vercel
+  const CHUNK_SIZE = 2;
+  const totalBatches = Math.ceil(selected.length / CHUNK_SIZE);
+  let totalInserted = 0;
+  let totalSkipped = 0;
+  const allInsertedItems = [];
+  const allErrors = [];
 
   try {
-    const res = await apiFetch('/api/ai/apply', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-admin-key': key },
-      body: JSON.stringify({ candidates: selected })
-    });
+    for (let b = 0; b < totalBatches; b++) {
+      const chunk = selected.slice(b * CHUNK_SIZE, (b + 1) * CHUNK_SIZE);
+      const names = chunk.map(x => `${x.merek} ${x.model}`).join(', ');
+      const pctStart = Math.max(8, Math.round((b / totalBatches) * 100));
 
-    const addedList = (res.inserted_items || []).map(x => `<li><strong>${x.merek}</strong> ${x.model} (${x.tahun}) — ${x.bahan_bakar}</li>`).join('');
-    const errHtml = (res.errors && res.errors.length)
-      ? `<div style="color:#ff8a75;margin-top:8px;">Catatan error: ${res.errors.join(' | ')}</div>`
+      btnApply.innerHTML = `<span class="ai-spinner"></span> Memproses Batch ${b + 1}/${totalBatches}…`;
+      progTitle.innerHTML = `<span class="ai-spinner"></span>Batch ${b + 1} dari ${totalBatches} — Melengkapi 26 spesifikasi via Grounded AI…`;
+      progDet.textContent = `Sedang diproses: ${names} · Berhasil: ${totalInserted}`;
+      progFill.style.width = `${pctStart}%`;
+      progPct.textContent = `${pctStart}%`;
+
+      try {
+        const res = await apiFetch('/api/ai/apply', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-admin-key': key },
+          body: JSON.stringify({ candidates: chunk })
+        });
+        totalInserted += (res.inserted || 0);
+        totalSkipped  += (res.skipped || 0);
+        if (res.inserted_items) allInsertedItems.push(...res.inserted_items);
+        if (res.errors && res.errors.length) allErrors.push(...res.errors);
+      } catch (batchErr) {
+        allErrors.push(`Batch ${b + 1} (${names}): ${batchErr.message}`);
+      }
+
+      const pctDone = Math.round(((b + 1) / totalBatches) * 100);
+      progFill.style.width = `${pctDone}%`;
+      progPct.textContent = `${pctDone}%`;
+      progDet.textContent = `Selesai batch ${b + 1}/${totalBatches} · ✓ ${totalInserted} ditambahkan · ${totalSkipped} duplikat`;
+    }
+
+    const elapsedSec = Math.max(1, Math.round((Date.now() - startMs) / 1000));
+    const addedList = allInsertedItems.map(x =>
+      `<li><strong>${x.merek}</strong> ${x.model} (${x.tahun}) — ${x.bahan_bakar}</li>`
+    ).join('');
+    const errHtml = allErrors.length
+      ? `<div style="color:#ff8a75;margin-top:8px;font-size:11.5px;">Catatan error: ${allErrors.join(' | ')}</div>`
       : '';
 
+    const statusEl = document.getElementById('aiResearchStatus');
     setAiStatus(
       'aiResearchStatus',
-      `✓ <strong>Update Database Selesai!</strong> Ditambahkan: <strong>${res.inserted}</strong> kendaraan · Dilewati (duplikat): <strong>${res.skipped}</strong>` +
-      (addedList ? `<ul style="margin:8px 0 0 18px;max-height:180px;overflow-y:auto;">${addedList}</ul>` : '') +
-      errHtml,
-      'ok'
+      `<div class="ai-success-banner">` +
+        `<div class="ai-success-title">🎉 Update Database Berhasil!</div>` +
+        `<div>Ditambahkan: <strong>${totalInserted} kendaraan baru</strong> · Dilewati (duplikat): <strong>${totalSkipped}</strong> · Waktu proses: <strong>${elapsedSec} detik</strong></div>` +
+        (addedList ? `<ul style="margin:10px 0 10px 18px;max-height:200px;overflow-y:auto;line-height:1.6;">${addedList}</ul>` : '') +
+        errHtml +
+        `<div style="margin-top:12px;"><button class="btn btn-amber" type="button" onclick="closeAiModal()">✓ Tutup &amp; Lihat di Database</button></div>` +
+      `</div>`,
+      totalInserted > 0 ? 'ok' : (allErrors.length ? 'err' : 'ok')
     );
 
+    progBox.classList.remove('show');
     document.getElementById('aiConfirmCard').style.display = 'none';
     aiDiscoveredCandidates = [];
-    toast(`${res.inserted} kendaraan baru berhasil ditambahkan oleh Otak AI!`);
+    statusEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    toast(`🎉 Berhasil! ${totalInserted} kendaraan baru telah ditambahkan ke database.`, 'success', 6000);
 
     // Refresh grid, stats, last_updated, dan dropdown merek/model
     fetchAndLoad();
@@ -2425,9 +2537,14 @@ document.getElementById('btnAiConfirmApply').onclick = async () => {
     loadModelsAndVariants(state.brand);
   } catch (e) {
     setAiStatus('aiResearchStatus', `✕ <strong>Gagal menerapkan update:</strong> ${e.message}`, 'err');
+    toast(`Gagal update database: ${e.message}`, 'error', 5000);
   } finally {
+    clearInterval(timerInterval);
+    progBox.classList.remove('show');
     btnApply.disabled = false;
     btnCancel.disabled = false;
+    document.querySelectorAll('.ai-cand-chk').forEach(c => { c.disabled = false; });
+    updateConfirmButtonLabel();
   }
 };
 
