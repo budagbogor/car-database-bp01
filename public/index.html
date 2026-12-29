@@ -499,25 +499,25 @@
 
   /* ── BOA AI CHATBOT FLOATING WIDGET ───────────────────────────────── */
   .boa-fab{
-    position:fixed;bottom:22px;right:22px;z-index:140;
-    display:inline-flex;align-items:center;gap:10px;
-    padding:6px 15px 6px 6px;
+    position:fixed;bottom:20px;right:20px;z-index:140;
+    display:inline-flex;align-items:center;justify-content:center;
+    padding:4px;
     background:linear-gradient(145deg, rgba(22,28,36,.95) 0%, rgba(14,18,24,.98) 100%);
-    border:1.5px solid rgba(118,235,52,.55);
-    border-radius:999px;
-    color:#f8fafc;cursor:pointer;
-    box-shadow:0 12px 34px rgba(0,0,0,.62), 0 0 18px rgba(118,235,52,.18);
+    border:1.5px solid rgba(118,235,52,.6);
+    border-radius:50%;
+    cursor:pointer;
+    box-shadow:0 10px 28px rgba(0,0,0,.62), 0 0 16px rgba(118,235,52,.2);
     transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease;
   }
   .boa-fab:hover{
-    transform:translateY(-2px) scale(1.02);
-    border-color:rgba(118,235,52,.9);
-    box-shadow:0 16px 40px rgba(0,0,0,.7), 0 0 24px rgba(118,235,52,.32);
+    transform:translateY(-2px) scale(1.06);
+    border-color:rgba(118,235,52,.95);
+    box-shadow:0 14px 34px rgba(0,0,0,.7), 0 0 22px rgba(118,235,52,.36);
   }
   .boa-fab-avatar-wrap{
-    position:relative;width:44px;height:44px;border-radius:50%;
+    position:relative;width:46px;height:46px;border-radius:50%;
     background:#ffffff;padding:2px;flex-shrink:0;
-    box-shadow:0 2px 10px rgba(0,0,0,.35);
+    box-shadow:0 2px 8px rgba(0,0,0,.3);
   }
   .boa-fab-avatar{
     width:100%;height:100%;border-radius:50%;object-fit:contain;display:block;
@@ -526,17 +526,6 @@
     position:absolute;bottom:0;right:0;width:11px;height:11px;border-radius:50%;
     background:#4ade80;border:2px solid #14181f;
     box-shadow:0 0 8px #4ade80;
-  }
-  .boa-fab-label{
-    display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;
-  }
-  .boa-fab-name{
-    font-family:'Oswald',sans-serif;font-size:15px;font-weight:700;
-    letter-spacing:.06em;color:#ffffff;
-  }
-  .boa-fab-sub{
-    font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:#86efac;
-    letter-spacing:.04em;
   }
   .boa-window{
     position:fixed;bottom:88px;right:22px;z-index:150;
@@ -1414,14 +1403,10 @@
 </footer>
 
 <!-- ══ BOA AI CHATBOT FLOATING WIDGET ══════════════════════════════════════ -->
-<button class="boa-fab" id="boaFab" type="button" aria-label="Buka BOA AI Assistant">
+<button class="boa-fab" id="boaFab" type="button" title="Tanya BOA — AI Assistant" aria-label="Buka BOA AI Assistant">
   <span class="boa-fab-avatar-wrap">
-    <img class="boa-fab-avatar" src="/boa-logo.webp" alt="BOA" width="44" height="44" loading="lazy">
+    <img class="boa-fab-avatar" src="/boa-logo.webp" alt="BOA" width="46" height="46" loading="lazy">
     <span class="boa-online-dot"></span>
-  </span>
-  <span class="boa-fab-label">
-    <span class="boa-fab-name">TANYA BOA</span>
-    <span class="boa-fab-sub">AI Database &amp; Otomotif</span>
   </span>
 </button>
 
