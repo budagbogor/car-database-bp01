@@ -5,8 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MOBENG CAR DATABASE</title>
 <meta name="description" content="Basis data spesifikasi oli mesin, oli transmisi, kode mesin, dan jenis transmisi untuk mobil bensin, diesel, hybrid & listrik yang beredar di Indonesia.">
-<link rel="icon" type="image/png" href="/favicon.png">
-<link rel="apple-touch-icon" href="/favicon.png">
+<meta name="theme-color" content="#12151a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MOBENG DB">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -415,6 +421,76 @@
     color:rgba(226,232,240,.65);text-align:center;
   }
   #appShell.locked{display:none;}
+
+  /* ── PWA INSTALL NOW BANNER & GUIDE MODAL ─────────────────────────── */
+  .pwa-banner{
+    position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(130%);
+    z-index:260;
+    width:min(460px, calc(100vw - 24px));
+    display:flex;align-items:center;gap:12px;
+    padding:12px 14px;
+    background:linear-gradient(155deg, rgba(24,28,36,.92) 0%, rgba(14,17,23,.94) 100%);
+    backdrop-filter:blur(16px) saturate(140%);
+    -webkit-backdrop-filter:blur(16px) saturate(140%);
+    border:1px solid rgba(242,169,0,.45);
+    border-radius:14px;
+    box-shadow:0 18px 46px rgba(0,0,0,.68), inset 0 1px 0 rgba(255,255,255,.14);
+    opacity:0;pointer-events:none;
+    transition:transform .28s cubic-bezier(.22,1,.36,1), opacity .24s ease;
+  }
+  .pwa-banner.show{
+    transform:translateX(-50%) translateY(0);
+    opacity:1;pointer-events:auto;
+  }
+  .pwa-banner-icon{
+    width:44px;height:44px;border-radius:10px;flex-shrink:0;
+    object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,.4);
+  }
+  .pwa-banner-info{flex:1;min-width:0;}
+  .pwa-banner-title{
+    font-family:'Oswald',sans-serif;font-size:14.5px;font-weight:600;
+    letter-spacing:.03em;color:#f8fafc;line-height:1.2;
+  }
+  .pwa-banner-sub{
+    font-size:11px;color:rgba(226,232,240,.72);margin-top:2px;line-height:1.35;
+  }
+  .pwa-banner-actions{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+  .pwa-install-btn{
+    background:var(--amber);color:#111317;border:none;border-radius:8px;
+    padding:8px 13px;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;
+    letter-spacing:.05em;text-transform:uppercase;cursor:pointer;white-space:nowrap;
+    box-shadow:0 4px 14px rgba(242,169,0,.3);
+    transition:transform .12s, filter .15s;
+  }
+  .pwa-install-btn:hover{filter:brightness(1.08);transform:translateY(-1px);}
+  .pwa-dismiss-btn{
+    background:transparent;border:1px solid rgba(255,255,255,.15);color:var(--muted);
+    width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:13px;
+    display:inline-flex;align-items:center;justify-content:center;
+    transition:border-color .15s, color .15s;
+  }
+  .pwa-dismiss-btn:hover{border-color:rgba(255,255,255,.35);color:#fff;}
+  .pwa-guide-steps{
+    display:flex;flex-direction:column;gap:10px;margin:14px 0 4px;
+    font-size:12.5px;color:var(--text);line-height:1.5;
+  }
+  .pwa-guide-step{
+    display:flex;gap:10px;align-items:flex-start;
+    padding:10px 12px;background:rgba(0,0,0,.25);
+    border:1px solid var(--line);border-radius:8px;
+  }
+  .pwa-guide-num{
+    width:22px;height:22px;border-radius:50%;flex-shrink:0;
+    background:var(--amber);color:#111317;
+    font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;
+    display:inline-flex;align-items:center;justify-content:center;
+  }
+  @media(max-width:480px){
+    .pwa-banner{padding:10px 12px;gap:10px;bottom:12px;}
+    .pwa-banner-icon{width:38px;height:38px;}
+    .pwa-banner-title{font-size:13.5px;}
+    .pwa-install-btn{padding:8px 10px;font-size:10.5px;}
+  }
 
   /* ── CONTROLS ──────────────────────────────────────────────────────── */
   .controls{
@@ -980,6 +1056,37 @@
     </form>
     <div class="login-card-footer">
       Powered by PSD - Product &amp; Service Development
+    </div>
+  </div>
+</div>
+
+<!-- ══ PWA INSTALL NOW BANNER & GUIDE MODAL ═══════════════════════════════════ -->
+<div class="pwa-banner" id="pwaInstallBanner" role="dialog" aria-label="Install Aplikasi MOBENG Car Database">
+  <img class="pwa-banner-icon" src="/icons/icon-192.png" alt="MOBENG DB">
+  <div class="pwa-banner-info">
+    <div class="pwa-banner-title">INSTALL MOBENG CAR DATABASE</div>
+    <div class="pwa-banner-sub" id="pwaBannerSub">Pasang di Smartphone &amp; PC untuk akses cepat seperti aplikasi native.</div>
+  </div>
+  <div class="pwa-banner-actions">
+    <button class="pwa-install-btn" id="btnPwaInstallNow" type="button">Install Now</button>
+    <button class="pwa-dismiss-btn" id="btnPwaDismiss" type="button" title="Tutup">✕</button>
+  </div>
+</div>
+
+<div class="admin-modal" id="pwaGuideModal">
+  <div class="admin-panel" style="max-width:440px;">
+    <div class="admin-header">
+      <h2>📲 Install MOBENG Car Database</h2>
+      <button class="modal-close" id="pwaGuideClose" type="button">✕</button>
+    </div>
+    <div style="padding:18px 20px 22px;">
+      <p style="font-size:12.5px;color:var(--muted);line-height:1.55;" id="pwaGuideIntro">
+        Ikuti langkah singkat berikut untuk memasang aplikasi ke layar utama perangkat Anda:
+      </p>
+      <div class="pwa-guide-steps" id="pwaGuideSteps"></div>
+      <div style="margin-top:16px;display:flex;justify-content:flex-end;">
+        <button class="btn btn-amber" type="button" onclick="closePwaGuideModal()">Mengerti</button>
+      </div>
     </div>
   </div>
 </div>
@@ -3071,6 +3178,116 @@ async function deleteUserAccount(id, email) {
     toast(err.message, 'error');
   }
 }
+
+// ═══════════════════════════════════════════════════════════════════════
+// PWA — INSTALL NOW (ANDROID, iOS & PC) + SERVICE WORKER
+// ═══════════════════════════════════════════════════════════════════════
+let deferredInstallPrompt = null;
+
+function isPwaInstalled() {
+  return window.matchMedia('(display-mode: standalone)').matches
+    || window.matchMedia('(display-mode: window-controls-overlay)').matches
+    || window.navigator.standalone === true;
+}
+
+function isIosDevice() {
+  return /iphone|ipad|ipod/i.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function showPwaBanner() {
+  if (isPwaInstalled()) return;
+  if (sessionStorage.getItem('mobeng_pwa_dismissed') === '1') return;
+  const banner = document.getElementById('pwaInstallBanner');
+  if (banner) banner.classList.add('show');
+}
+
+function hidePwaBanner() {
+  const banner = document.getElementById('pwaInstallBanner');
+  if (banner) banner.classList.remove('show');
+}
+
+function openPwaGuideModal() {
+  const stepsEl = document.getElementById('pwaGuideSteps');
+  const introEl = document.getElementById('pwaGuideIntro');
+  if (isIosDevice()) {
+    introEl.textContent = 'Untuk menginstall di iPhone / iPad (Safari):';
+    stepsEl.innerHTML = `
+      <div class="pwa-guide-step"><span class="pwa-guide-num">1</span><div>Ketuk ikon <strong>Share (⬆️)</strong> di bagian bawah layar Safari.</div></div>
+      <div class="pwa-guide-step"><span class="pwa-guide-num">2</span><div>Gulir ke bawah lalu pilih <strong>Add to Home Screen / Tambah ke Layar Utama</strong>.</div></div>
+      <div class="pwa-guide-step"><span class="pwa-guide-num">3</span><div>Ketuk <strong>Add / Tambah</strong> — ikon MOBENG DB akan muncul di layar utama Anda.</div></div>`;
+  } else if (/android/i.test(navigator.userAgent)) {
+    introEl.textContent = 'Untuk menginstall di Smartphone Android (Chrome / Edge):';
+    stepsEl.innerHTML = `
+      <div class="pwa-guide-step"><span class="pwa-guide-num">1</span><div>Ketuk menu titik tiga <strong>(⋮)</strong> di pojok kanan atas browser.</div></div>
+      <div class="pwa-guide-step"><span class="pwa-guide-num">2</span><div>Pilih <strong>Install app / Tambahkan ke layar utama</strong>.</div></div>
+      <div class="pwa-guide-step"><span class="pwa-guide-num">3</span><div>Konfirmasi <strong>Install</strong> untuk memasang aplikasi.</div></div>`;
+  } else {
+    introEl.textContent = 'Untuk menginstall di PC / Laptop (Chrome / Edge):';
+    stepsEl.innerHTML = `
+      <div class="pwa-guide-step"><span class="pwa-guide-num">1</span><div>Klik ikon <strong>Install (⊕ / 🖥️)</strong> di sisi kanan kolom alamat browser (address bar).</div></div>
+      <div class="pwa-guide-step"><span class="pwa-guide-num">2</span><div>Atau buka menu browser <strong>(⋮) → Cast, save, and share → Install page as app</strong>.</div></div>
+      <div class="pwa-guide-step"><span class="pwa-guide-num">3</span><div>Klik <strong>Install</strong> — aplikasi akan terbuka di jendela tersendiri &amp; muncul di Start Menu / Desktop.</div></div>`;
+  }
+  document.getElementById('pwaGuideModal').classList.add('open');
+}
+
+function closePwaGuideModal() {
+  document.getElementById('pwaGuideModal').classList.remove('open');
+}
+
+document.getElementById('pwaGuideClose').onclick = closePwaGuideModal;
+document.getElementById('pwaGuideModal').onclick = e => {
+  if (e.target.id === 'pwaGuideModal') closePwaGuideModal();
+};
+
+document.getElementById('btnPwaDismiss').addEventListener('click', () => {
+  sessionStorage.setItem('mobeng_pwa_dismissed', '1');
+  hidePwaBanner();
+});
+
+document.getElementById('btnPwaInstallNow').addEventListener('click', async () => {
+  if (deferredInstallPrompt) {
+    try {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (choice && choice.outcome === 'accepted') {
+        hidePwaBanner();
+        toast('Menginstall MOBENG Car Database…');
+      }
+    } catch (_) {
+      openPwaGuideModal();
+    }
+  } else {
+    openPwaGuideModal();
+  }
+});
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  showPwaBanner();
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  hidePwaBanner();
+  toast('MOBENG Car Database berhasil diinstall di perangkat Anda!');
+});
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+
+// Tampilkan banner Install Now saat dibuka (termasuk di iOS Safari / browser lain) jika belum terinstall
+window.addEventListener('load', () => {
+  if (!isPwaInstalled()) {
+    setTimeout(() => showPwaBanner(), 900);
+  }
+});
 
 // ═══════════════════════════════════════════════════════════════════════
 // BOOT
