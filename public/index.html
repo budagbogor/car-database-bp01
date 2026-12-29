@@ -1356,19 +1356,19 @@
       <button class="modal-close" id="userMgmtClose">✕</button>
     </div>
     <div class="ai-body">
-      <form id="addUserForm" class="ai-grid" style="padding:14px;background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:var(--radius);">
+      <form id="addUserForm" class="ai-grid" autocomplete="off" style="padding:14px;background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:var(--radius);">
         <div class="ai-field">
           <label>Nama Lengkap</label>
-          <input id="newUserName" placeholder="Nama user" required>
+          <input id="newUserName" name="mobeng_new_user_name" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" required>
         </div>
         <div class="ai-field">
           <label>Email *</label>
-          <input type="email" id="newUserEmail" placeholder="user@email.com" required>
+          <input type="email" id="newUserEmail" name="mobeng_new_user_email" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" required>
         </div>
         <div class="ai-field">
           <label>Password * (min. 6 karakter)</label>
           <div class="ai-inline">
-            <input type="password" id="newUserPassword" placeholder="Password baru…" required minlength="6">
+            <input type="password" id="newUserPassword" name="mobeng_new_user_pwd" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')" required minlength="6">
             <button class="btn" type="button" onclick="togglePwdField('newUserPassword', this)" style="padding:9px 10px;font-size:10px;">Lihat</button>
           </div>
         </div>
@@ -2926,6 +2926,13 @@ async function openUserMgmtModal() {
     return;
   }
   hideAiStatus('userMgmtStatus');
+  const form = document.getElementById('addUserForm');
+  form.reset();
+  ['newUserName', 'newUserEmail', 'newUserPassword'].forEach(id => {
+    const el = document.getElementById(id);
+    el.value = '';
+    el.setAttribute('readonly', 'readonly');
+  });
   document.getElementById('userMgmtModal').classList.add('open');
   await loadUsersList();
 }
