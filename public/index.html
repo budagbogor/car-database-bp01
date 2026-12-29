@@ -332,6 +332,35 @@
   .user-actions-cell{display:flex;gap:6px;flex-wrap:wrap;}
   .user-actions-cell .btn{padding:5px 8px;font-size:10px;}
 
+  /* ── FULLSCREEN LOGIN GATE ────────────────────────────────────────── */
+  .login-gate{
+    position:fixed;inset:0;z-index:200;
+    display:flex;align-items:center;justify-content:center;padding:20px;
+    background:
+      radial-gradient(1100px 600px at 15% 0%,#1c2e2b 0%,transparent 55%),
+      radial-gradient(800px 500px at 95% 100%,#2a2308 0%,transparent 55%),
+      var(--bg);
+    overflow-y:auto;
+  }
+  .login-gate.hidden{display:none;}
+  .login-card{
+    width:min(440px, 100%);
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-top:3px solid var(--amber);
+    border-radius:6px;
+    padding:30px 28px 26px;
+    box-shadow:0 24px 60px rgba(0,0,0,.55);
+  }
+  .login-card-title{
+    font-family:'Oswald',sans-serif;font-size:28px;font-weight:600;
+    letter-spacing:.03em;text-transform:uppercase;line-height:1.1;margin-bottom:6px;
+  }
+  .login-card-sub{
+    font-size:12.5px;color:var(--muted);line-height:1.55;margin-bottom:22px;
+  }
+  #appShell.locked{display:none;}
+
   /* ── CONTROLS ──────────────────────────────────────────────────────── */
   .controls{
     position:sticky;top:0;z-index:40;
@@ -873,6 +902,34 @@
 </head>
 <body>
 
+<!-- ══ FULLSCREEN LOGIN GATE (WAJIB LOGIN SEBELUM MASUK APLIKASI) ═══════════ -->
+<div class="login-gate" id="loginGate">
+  <div class="login-card">
+    <div class="eyebrow" style="margin-bottom:12px;">MOBENG TECHNICAL REFERENCE</div>
+    <div class="login-card-title">MOBENG <span style="color:var(--amber);">CAR DATABASE</span></div>
+    <p class="login-card-sub">Silakan login menggunakan akun yang terdaftar untuk mengakses basis data spesifikasi kendaraan.</p>
+    <form id="loginForm">
+      <div class="ai-field" style="margin-bottom:14px;">
+        <label>Email</label>
+        <input type="email" id="loginEmail" placeholder="nama@email.com" required autocomplete="username">
+      </div>
+      <div class="ai-field" style="margin-bottom:10px;">
+        <label>Password</label>
+        <div class="ai-inline">
+          <input type="password" id="loginPassword" placeholder="Masukkan password…" required autocomplete="current-password">
+          <button class="btn" type="button" onclick="togglePwdField('loginPassword', this)" style="padding:9px 12px;">Lihat</button>
+        </div>
+      </div>
+      <div class="ai-status-box" id="loginStatus"></div>
+      <button class="btn btn-amber" id="loginSubmit" type="submit" style="width:100%;justify-content:center;margin-top:16px;padding:12px;">🔑 Masuk ke Aplikasi</button>
+    </form>
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line2);font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--muted2);text-align:center;">
+      Powered by BOA — Base Of Advancement
+    </div>
+  </div>
+</div>
+
+<div id="appShell" class="locked">
 <!-- ══ HEADER ══════════════════════════════════════════════════════════════ -->
 <header>
   <div class="header-top-bar">
@@ -973,6 +1030,7 @@
 <footer>
   <strong>Catatan:</strong> Data dikompilasi dari manual pemilik, situs resmi pabrikan, dan sumber teknis bengkel untuk referensi cepat. Kapasitas oli dapat berbeda antar varian — selalu cocokkan dengan buku manual kendaraan Anda. Untuk PS: mobil EPS tidak memiliki reservoir fluida terpisah. Data disimpan di <strong>PostgreSQL Sumopod</strong> dan diakses via REST API.
 </footer>
+</div><!-- /#appShell -->
 
 <!-- ══ MODAL DETAIL ══════════════════════════════════════════════════════════ -->
 <div class="modal-backdrop" id="modalBackdrop">
@@ -1232,34 +1290,6 @@
       <button class="btn" id="csvCancel" type="button">Batal</button>
       <button class="btn btn-amber" id="csvDownloadConfirm" type="button">Download CSV</button>
     </div>
-  </div>
-</div>
-
-<!-- ══ LOGIN MODAL ═══════════════════════════════════════════════════════════ -->
-<div class="admin-modal" id="loginModal">
-  <div class="admin-panel" style="max-width:440px;">
-    <div class="admin-header">
-      <h2>🔑 Login Akun</h2>
-      <button class="modal-close" id="loginClose">✕</button>
-    </div>
-    <form id="loginForm" style="padding:20px 24px 8px;">
-      <div class="ai-field" style="margin-bottom:14px;">
-        <label>Email</label>
-        <input type="email" id="loginEmail" placeholder="nama@email.com" required autocomplete="username">
-      </div>
-      <div class="ai-field" style="margin-bottom:8px;">
-        <label>Password</label>
-        <div class="ai-inline">
-          <input type="password" id="loginPassword" placeholder="Masukkan password…" required autocomplete="current-password">
-          <button class="btn" type="button" onclick="togglePwdField('loginPassword', this)" style="padding:9px 12px;">Lihat</button>
-        </div>
-      </div>
-      <div class="ai-status-box" id="loginStatus"></div>
-      <div class="admin-actions" style="padding:16px 0 8px;border-top:none;">
-        <button class="btn" id="loginCancel" type="button">Batal</button>
-        <button class="btn btn-amber" id="loginSubmit" type="submit">Masuk</button>
-      </div>
-    </form>
   </div>
 </div>
 
@@ -1571,6 +1601,7 @@ async function init() {
   try {
     const brands = await apiFetch('/api/brands');
     const sel = document.getElementById('filterBrand');
+    sel.innerHTML = '<option value="">Semua Merek</option>';
     brands.forEach(b => {
       const o = document.createElement('option'); o.value = b; o.textContent = b;
       sel.appendChild(o);
@@ -1584,6 +1615,7 @@ async function init() {
   try {
     const cats = await apiFetch('/api/categories');
     const sel = document.getElementById('filterCategory');
+    sel.innerHTML = '<option value="">Semua Kategori</option>';
     cats.forEach(c => {
       const o = document.createElement('option'); o.value = c; o.textContent = c;
       sel.appendChild(o);
@@ -2702,14 +2734,43 @@ document.getElementById('btnAiConfirmApply').onclick = async () => {
 };
 
 // ═══════════════════════════════════════════════════════════════════════
-// AUTHENTICATION (LOGIN / LOGOUT) & USER MANAGEMENT (SUPER ADMIN)
+// AUTHENTICATION (FULLSCREEN LOGIN GATE) & USER MANAGEMENT (SUPER ADMIN)
 // ═══════════════════════════════════════════════════════════════════════
+let appInitialized = false;
+
+function applyRoleVisibility() {
+  const adminVisible = isAdminUser();
+  const displayAdmin = adminVisible ? '' : 'none';
+  ['btnExport', 'btnAiBrain', 'btnAdmin', 'modalEdit', 'modalDelete', 'btnReminderAi', 'btnReminderUpdate'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = displayAdmin;
+  });
+}
+
+function showLoginGate() {
+  document.getElementById('loginGate').classList.remove('hidden');
+  document.getElementById('appShell').classList.add('locked');
+  hideAiStatus('loginStatus');
+  setTimeout(() => document.getElementById('loginEmail')?.focus(), 60);
+}
+
+function showAppShell() {
+  document.getElementById('loginGate').classList.add('hidden');
+  document.getElementById('appShell').classList.remove('locked');
+  renderAuthBar();
+  applyRoleVisibility();
+  if (!appInitialized) {
+    appInitialized = true;
+    init();
+  }
+}
+
 function renderAuthBar() {
   const bar = document.getElementById('authBar');
   if (!bar) return;
 
   if (!currentUser) {
-    bar.innerHTML = `<button class="btn btn-amber" id="btnOpenLogin" type="button" onclick="openLoginModal()">🔑 Login</button>`;
+    bar.innerHTML = '';
     return;
   }
 
@@ -2732,45 +2793,47 @@ function renderAuthBar() {
 async function restoreAuthSession() {
   if (!authToken) {
     currentUser = null;
-    renderAuthBar();
+    showLoginGate();
     return;
   }
   try {
     const res = await apiFetch('/api/auth/me');
     currentUser = res.user || null;
+    if (currentUser) {
+      showAppShell();
+    } else {
+      showLoginGate();
+    }
   } catch (_) {
     authToken = '';
     currentUser = null;
     localStorage.removeItem('mobeng_auth_token');
+    showLoginGate();
   }
-  renderAuthBar();
-}
-
-function openLoginModal() {
-  hideAiStatus('loginStatus');
-  document.getElementById('loginModal').classList.add('open');
-  setTimeout(() => document.getElementById('loginEmail').focus(), 60);
 }
 
 function closeLoginModal() {
-  document.getElementById('loginModal').classList.remove('open');
-  document.getElementById('loginPassword').value = '';
+  // No-op pada fullscreen login gate
 }
 
 function logoutUser() {
   authToken = '';
   currentUser = null;
+  appInitialized = false;
   localStorage.removeItem('mobeng_auth_token');
   document.getElementById('adminKey').value = '';
   document.getElementById('aiAdminKey').value = '';
+  document.getElementById('loginPassword').value = '';
+  document.getElementById('grid').innerHTML = '';
+  closeModal();
+  closeAdmin();
+  closeAiModal();
+  closeCsvModal();
+  closeUserMgmtModal();
   setAiLocked(true);
-  renderAuthBar();
+  showLoginGate();
   toast('Anda telah keluar dari akun.');
 }
-
-document.getElementById('loginClose').onclick = closeLoginModal;
-document.getElementById('loginCancel').onclick = closeLoginModal;
-document.getElementById('loginModal').onclick = e => { if (e.target.id === 'loginModal') closeLoginModal(); };
 
 document.getElementById('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -2790,14 +2853,14 @@ document.getElementById('loginForm').addEventListener('submit', async e => {
     authToken = res.token;
     currentUser = res.user;
     localStorage.setItem('mobeng_auth_token', authToken);
-    renderAuthBar();
-    closeLoginModal();
+    document.getElementById('loginPassword').value = '';
+    showAppShell();
     toast(`Selamat datang, ${currentUser.name || currentUser.email} (${currentUser.role.toUpperCase()})!`, 'success', 4500);
   } catch (err) {
     setAiStatus('loginStatus', `✕ ${err.message}`, 'err');
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Masuk';
+    btn.textContent = '🔑 Masuk ke Aplikasi';
   }
 });
 
@@ -2951,7 +3014,6 @@ async function deleteUserAccount(id, email) {
 // BOOT
 // ═══════════════════════════════════════════════════════════════════════
 restoreAuthSession();
-init();
 </script>
 </body>
 </html>

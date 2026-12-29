@@ -283,7 +283,7 @@ app.get('/api/health', async (_req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /api/brands  — daftar merek unik (untuk dropdown)
 // ─────────────────────────────────────────────────────────────────────────────
-app.get('/api/brands', async (_req, res) => {
+app.get('/api/brands', requireAuth, async (_req, res) => {
   try {
     const { rows } = await pool.query(
       `SELECT DISTINCT merek FROM kendaraan ORDER BY merek`
@@ -298,7 +298,7 @@ app.get('/api/brands', async (_req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /api/models — daftar model & varian/generasi (bisa difilter per brand)
 // ─────────────────────────────────────────────────────────────────────────────
-app.get('/api/models', async (req, res) => {
+app.get('/api/models', requireAuth, async (req, res) => {
   try {
     const { brand } = req.query;
     let queryText = 'SELECT id, merek, model, tahun, kategori FROM kendaraan';
@@ -341,7 +341,7 @@ app.get('/api/models', async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /api/categories — daftar kategori unik (untuk dropdown)
 // ─────────────────────────────────────────────────────────────────────────────
-app.get('/api/categories', async (_req, res) => {
+app.get('/api/categories', requireAuth, async (_req, res) => {
   try {
     const { rows } = await pool.query(
       `SELECT DISTINCT kategori FROM kendaraan ORDER BY kategori`
@@ -356,7 +356,7 @@ app.get('/api/categories', async (_req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /api/stats — statistik total
 // ─────────────────────────────────────────────────────────────────────────────
-app.get('/api/stats', async (_req, res) => {
+app.get('/api/stats', requireAuth, async (_req, res) => {
   try {
     const { rows } = await pool.query(`
       WITH meta AS (
@@ -391,7 +391,7 @@ app.get('/api/stats', async (_req, res) => {
 // GET /api/kendaraan  — list dengan filter & paginasi
 // Query params: q, fuel, brand, trans, category, ps, page, limit
 // ─────────────────────────────────────────────────────────────────────────────
-app.get('/api/kendaraan', async (req, res) => {
+app.get('/api/kendaraan', requireAuth, async (req, res) => {
   try {
     const page  = Math.max(1, parseInt(req.query.page  || '1'));
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit || '24')));
@@ -430,7 +430,7 @@ app.get('/api/kendaraan', async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /api/kendaraan/:id — detail satu kendaraan
 // ─────────────────────────────────────────────────────────────────────────────
-app.get('/api/kendaraan/:id', async (req, res) => {
+app.get('/api/kendaraan/:id', requireAuth, async (req, res) => {
   try {
     const { rows } = await pool.query(
       `SELECT * FROM kendaraan WHERE id = $1`,
@@ -613,7 +613,7 @@ app.delete('/api/kendaraan/:id', requireAdmin, async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /api/kendaraan/:id/differential — daftar gardan satu kendaraan
 // ─────────────────────────────────────────────────────────────────────────────
-app.get('/api/kendaraan/:id/differential', async (req, res) => {
+app.get('/api/kendaraan/:id/differential', requireAuth, async (req, res) => {
   try {
     const { rows } = await pool.query(
       `SELECT * FROM kendaraan_differential
