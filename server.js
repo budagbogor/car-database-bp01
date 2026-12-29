@@ -6,6 +6,7 @@ const cors     = require('cors');
 const path     = require('path');
 const pool     = require('./db');
 const aiEngine = require('./aiEngine');
+const auth     = require('./auth');
 
 const app  = express();
 const PORT = process.env.PORT || 3000;
@@ -16,12 +17,60 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// ── Auth Middleware untuk Admin ───────────────────────────────────────────────
-function requireAdmin(req, res, next) {
-  const key = String(req.headers['x-admin-key'] || '').trim();
-  if (!key || key !== ADMIN_KEY) {
-    return res.status(401).json({ error: 'Unauthorized — admin key salah atau tidak ada.' });
+// ── Auth Middleware (RBAC + Backward-Compatible Admin Key) ────────────────────
+async function resolveAuthUser(req) {
+  const token = auth.extractBearerToken(req);
+  if (!token) return null;
+  const payload = auth.verifyToken(token);
+  if (!payload || !payload.id) return null;
+  try {
+    const { rows } = await pool.query(
+      'SELECT id, email, name, role, is_active FROM app_users WHERE id = $1 LIMIT 1',
+      [payload.id]
+    );
+    if (!rows.length || !rows[0].is_active) return null;
+    return rows[0];
+  } catch (_) {
+    return null;
   }
+}
+
+async function requireAuth(req, res, next) {
+  const user = await resolveAuthUser(req);
+  if (!user) {
+    return res.status(401).json({ error: 'Silakan login terlebih dahulu.' });
+  }
+  req.user = user;
+  next();
+}
+
+async function requireAdmin(req, res, next) {
+  // 1. Cek Bearer token (role: admin / superadmin)
+  const user = await resolveAuthUser(req);
+  if (user && (user.role === 'admin' || user.role === 'superadmin')) {
+    req.user = user;
+    return next();
+  }
+  // 2. Fallback: cek x-admin-key
+  const key = String(req.headers['x-admin-key'] || '').trim();
+  if (key && key === ADMIN_KEY) {
+    return next();
+  }
+  if (user) {
+    return res.status(403).json({ error: 'Akses ditolak — fitur ini khusus Admin / Super Admin.' });
+  }
+  return res.status(401).json({ error: 'Unauthorized — silakan login sebagai Admin/Super Admin atau masukkan Admin Key.' });
+}
+
+async function requireSuperAdmin(req, res, next) {
+  const user = await resolveAuthUser(req);
+  if (!user) {
+    return res.status(401).json({ error: 'Silakan login sebagai Super Admin terlebih dahulu.' });
+  }
+  if (user.role !== 'superadmin') {
+    return res.status(403).json({ error: 'Akses ditolak — User Management hanya untuk Super Admin.' });
+  }
+  req.user = user;
   next();
 }
 
@@ -866,6 +915,178 @@ app.post('/api/ai/apply', requireAdmin, async (req, res) => {
     });
   } catch (e) {
     console.error('AI Apply error:', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// AUTHENTICATION & USER MANAGEMENT (SUPERADMIN)
+// ─────────────────────────────────────────────────────────────────────────────
+app.post('/api/auth/login', async (req, res) => {
+  try {
+    const email = String(req.body.email || '').trim().toLowerCase();
+    const password = String(req.body.password || '');
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Email dan password wajib diisi.' });
+    }
+
+    const { rows } = await pool.query(
+      'SELECT id, email, name, password_hash, role, is_active FROM app_users WHERE LOWER(email) = $1 LIMIT 1',
+      [email]
+    );
+    if (!rows.length) {
+      return res.status(401).json({ error: 'Email atau password salah.' });
+    }
+    const user = rows[0];
+    if (!user.is_active) {
+      return res.status(403).json({ error: 'Akun ini sedang dinonaktifkan. Hubungi Super Admin.' });
+    }
+    if (!auth.verifyPassword(password, user.password_hash)) {
+      return res.status(401).json({ error: 'Email atau password salah.' });
+    }
+
+    await pool.query('UPDATE app_users SET last_login = NOW() WHERE id = $1', [user.id]);
+    const token = auth.signToken(user);
+
+    res.json({
+      token,
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role
+      }
+    });
+  } catch (e) {
+    console.error('Login error:', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.get('/api/auth/me', requireAuth, (req, res) => {
+  res.json({ user: req.user });
+});
+
+app.get('/api/users', requireSuperAdmin, async (_req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, email, name, role, is_active, last_login, created_at
+       FROM app_users
+       ORDER BY CASE role WHEN 'superadmin' THEN 1 WHEN 'admin' THEN 2 ELSE 3 END, id ASC`
+    );
+    res.json(rows);
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.post('/api/users', requireSuperAdmin, async (req, res) => {
+  try {
+    const email = String(req.body.email || '').trim().toLowerCase();
+    const name  = String(req.body.name || '').trim();
+    const password = String(req.body.password || '');
+    const role  = String(req.body.role || 'user').trim().toLowerCase();
+
+    if (!email || !email.includes('@')) {
+      return res.status(400).json({ error: 'Format email tidak valid.' });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ error: 'Password minimal 6 karakter.' });
+    }
+    if (!auth.VALID_ROLES.includes(role)) {
+      return res.status(400).json({ error: 'Role tidak valid. Pilih: user, admin, atau superadmin.' });
+    }
+
+    const dup = await pool.query('SELECT id FROM app_users WHERE LOWER(email) = $1 LIMIT 1', [email]);
+    if (dup.rows.length > 0) {
+      return res.status(409).json({ error: 'Email sudah terdaftar.' });
+    }
+
+    const passHash = auth.hashPassword(password);
+    const { rows } = await pool.query(
+      `INSERT INTO app_users (email, name, password_hash, role, is_active)
+       VALUES ($1, $2, $3, $4, TRUE)
+       RETURNING id, email, name, role, is_active, created_at`,
+      [email, name || email.split('@')[0], passHash, role]
+    );
+    res.status(201).json(rows[0]);
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.put('/api/users/:id', requireSuperAdmin, async (req, res) => {
+  try {
+    const targetId = parseInt(req.params.id, 10);
+    const existingRes = await pool.query('SELECT * FROM app_users WHERE id = $1', [targetId]);
+    if (!existingRes.rows.length) {
+      return res.status(404).json({ error: 'User tidak ditemukan.' });
+    }
+    const existing = existingRes.rows[0];
+
+    const name = req.body.name !== undefined ? String(req.body.name).trim() : existing.name;
+    const role = req.body.role !== undefined ? String(req.body.role).trim().toLowerCase() : existing.role;
+    const is_active = req.body.is_active !== undefined ? Boolean(req.body.is_active) : existing.is_active;
+    const newPassword = typeof req.body.password === 'string' ? req.body.password : '';
+
+    if (!auth.VALID_ROLES.includes(role)) {
+      return res.status(400).json({ error: 'Role tidak valid.' });
+    }
+    if (newPassword && newPassword.length < 6) {
+      return res.status(400).json({ error: 'Password baru minimal 6 karakter.' });
+    }
+
+    // Cegah menonaktifkan atau menurunkan role Super Admin terakhir
+    if (existing.role === 'superadmin' && (role !== 'superadmin' || !is_active)) {
+      const saCount = await pool.query(
+        "SELECT COUNT(*)::int AS cnt FROM app_users WHERE role = 'superadmin' AND is_active = TRUE AND id != $1",
+        [targetId]
+      );
+      if (saCount.rows[0].cnt < 1) {
+        return res.status(400).json({ error: 'Minimal harus ada 1 Super Admin yang aktif.' });
+      }
+    }
+
+    const passHash = newPassword ? auth.hashPassword(newPassword) : existing.password_hash;
+    const { rows } = await pool.query(
+      `UPDATE app_users
+       SET name = $1, role = $2, is_active = $3, password_hash = $4, updated_at = NOW()
+       WHERE id = $5
+       RETURNING id, email, name, role, is_active, last_login, created_at`,
+      [name, role, is_active, passHash, targetId]
+    );
+    res.json(rows[0]);
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.delete('/api/users/:id', requireSuperAdmin, async (req, res) => {
+  try {
+    const targetId = parseInt(req.params.id, 10);
+    if (req.user.id === targetId) {
+      return res.status(400).json({ error: 'Anda tidak bisa menghapus akun Anda sendiri.' });
+    }
+    const existingRes = await pool.query('SELECT role FROM app_users WHERE id = $1', [targetId]);
+    if (!existingRes.rows.length) {
+      return res.status(404).json({ error: 'User tidak ditemukan.' });
+    }
+    if (existingRes.rows[0].role === 'superadmin') {
+      const saCount = await pool.query(
+        "SELECT COUNT(*)::int AS cnt FROM app_users WHERE role = 'superadmin' AND is_active = TRUE AND id != $1",
+        [targetId]
+      );
+      if (saCount.rows[0].cnt < 1) {
+        return res.status(400).json({ error: 'Tidak bisa menghapus Super Admin terakhir.' });
+      }
+    }
+    await pool.query('DELETE FROM app_users WHERE id = $1', [targetId]);
+    res.json({ message: 'User berhasil dihapus.' });
+  } catch (e) {
+    console.error(e);
     res.status(500).json({ error: e.message });
   }
 });

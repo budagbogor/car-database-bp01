@@ -297,6 +297,41 @@
     color:#7ef0dc;margin-bottom:6px;display:flex;align-items:center;gap:8px;
   }
 
+  /* ── AUTH TOPBAR & USER MANAGEMENT ────────────────────────────────── */
+  .header-top-bar{
+    display:flex;justify-content:space-between;align-items:center;
+    gap:12px;flex-wrap:wrap;margin-bottom:18px;
+  }
+  .auth-bar{
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto;
+  }
+  .user-pill{
+    display:flex;align-items:center;gap:8px;padding:6px 12px;
+    background:rgba(31,34,36,.9);border:1px solid var(--line);
+    border-radius:var(--radius);font-family:'IBM Plex Mono',monospace;font-size:11px;
+    color:var(--text);
+  }
+  .role-badge{
+    padding:2px 6px;border-radius:3px;font-size:9.5px;font-weight:600;
+    letter-spacing:.08em;text-transform:uppercase;
+  }
+  .role-badge.superadmin{background:var(--purple-dim);color:var(--purple);border:1px solid var(--purple);}
+  .role-badge.admin{background:var(--amber-dim);color:var(--amber);border:1px solid var(--amber);}
+  .role-badge.user{background:var(--teal-dim);color:var(--teal);border:1px solid var(--teal);}
+  .user-table-wrap{overflow-x:auto;margin-top:16px;border:1px solid var(--line);border-radius:var(--radius);}
+  .user-table{width:100%;border-collapse:collapse;font-size:12px;min-width:580px;}
+  .user-table th,.user-table td{
+    padding:10px 10px;border-bottom:1px solid var(--line2);text-align:left;vertical-align:middle;
+  }
+  .user-table th{
+    background:var(--surface2);font-family:'IBM Plex Mono',monospace;font-size:10px;
+    letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+  }
+  .user-table tr:last-child td{border-bottom:none;}
+  .user-table select{padding:5px 8px;font-size:11px;max-width:130px;}
+  .user-actions-cell{display:flex;gap:6px;flex-wrap:wrap;}
+  .user-actions-cell .btn{padding:5px 8px;font-size:10px;}
+
   /* ── CONTROLS ──────────────────────────────────────────────────────── */
   .controls{
     position:sticky;top:0;z-index:40;
@@ -840,7 +875,12 @@
 
 <!-- ══ HEADER ══════════════════════════════════════════════════════════════ -->
 <header>
-
+  <div class="header-top-bar">
+    <div class="eyebrow" style="margin-bottom:0;">MOBENG TECHNICAL REFERENCE</div>
+    <div class="auth-bar" id="authBar">
+      <button class="btn btn-amber" id="btnOpenLogin" type="button">🔑 Login</button>
+    </div>
+  </div>
   <h1>MOBENG CAR DATABASE</h1>
   <p class="lede">Basis data spesifikasi oli mesin, oli transmisi, kode mesin, dan jenis transmisi untuk mobil bensin, diesel, hybrid <span class="amp">&amp;</span> listrik di Indonesia — mencakup merek Jepang, Korea, Eropa, Tiongkok &amp; Amerika.<br>Powered by <strong style="color:var(--text);font-weight:600;">BOA — Base Of Advancement</strong>.</p>
   <div class="db-update-bar" id="dbUpdateBar">
@@ -1195,6 +1235,92 @@
   </div>
 </div>
 
+<!-- ══ LOGIN MODAL ═══════════════════════════════════════════════════════════ -->
+<div class="admin-modal" id="loginModal">
+  <div class="admin-panel" style="max-width:440px;">
+    <div class="admin-header">
+      <h2>🔑 Login Akun</h2>
+      <button class="modal-close" id="loginClose">✕</button>
+    </div>
+    <form id="loginForm" style="padding:20px 24px 8px;">
+      <div class="ai-field" style="margin-bottom:14px;">
+        <label>Email</label>
+        <input type="email" id="loginEmail" placeholder="nama@email.com" required autocomplete="username">
+      </div>
+      <div class="ai-field" style="margin-bottom:8px;">
+        <label>Password</label>
+        <div class="ai-inline">
+          <input type="password" id="loginPassword" placeholder="Masukkan password…" required autocomplete="current-password">
+          <button class="btn" type="button" onclick="togglePwdField('loginPassword', this)" style="padding:9px 12px;">Lihat</button>
+        </div>
+      </div>
+      <div class="ai-status-box" id="loginStatus"></div>
+      <div class="admin-actions" style="padding:16px 0 8px;border-top:none;">
+        <button class="btn" id="loginCancel" type="button">Batal</button>
+        <button class="btn btn-amber" id="loginSubmit" type="submit">Masuk</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══ USER MANAGEMENT MODAL (KHUSUS SUPER ADMIN) ════════════════════════════ -->
+<div class="admin-modal" id="userMgmtModal">
+  <div class="admin-panel ai-panel">
+    <div class="admin-header">
+      <h2>👥 User Management (Super Admin)</h2>
+      <button class="modal-close" id="userMgmtClose">✕</button>
+    </div>
+    <div class="ai-body">
+      <form id="addUserForm" class="ai-grid" style="padding:14px;background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:var(--radius);">
+        <div class="ai-field">
+          <label>Nama Lengkap</label>
+          <input id="newUserName" placeholder="Nama user" required>
+        </div>
+        <div class="ai-field">
+          <label>Email *</label>
+          <input type="email" id="newUserEmail" placeholder="user@email.com" required>
+        </div>
+        <div class="ai-field">
+          <label>Password * (min. 6 karakter)</label>
+          <div class="ai-inline">
+            <input type="password" id="newUserPassword" placeholder="Password baru…" required minlength="6">
+            <button class="btn" type="button" onclick="togglePwdField('newUserPassword', this)" style="padding:9px 10px;font-size:10px;">Lihat</button>
+          </div>
+        </div>
+        <div class="ai-field">
+          <label>Role *</label>
+          <select id="newUserRole">
+            <option value="user">User (Lihat &amp; Cari Data)</option>
+            <option value="admin">Admin (Kelola Data, CSV &amp; Otak AI)</option>
+            <option value="superadmin">Super Admin (Akses Penuh + User Management)</option>
+          </select>
+        </div>
+        <div class="ai-field full" style="display:flex;justify-content:flex-end;">
+          <button class="btn btn-amber" id="btnCreateUser" type="submit">+ Tambah User Baru</button>
+        </div>
+      </form>
+
+      <div class="ai-status-box" id="userMgmtStatus"></div>
+
+      <div class="user-table-wrap">
+        <table class="user-table">
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="userTableBody">
+            <tr><td colspan="4" style="text-align:center;color:var(--muted);">Memuat daftar user…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ══ TOAST ════════════════════════════════════════════════════════════════ -->
 <div id="toast"></div>
 
@@ -1247,8 +1373,31 @@ function buildQS() {
   return p.toString();
 }
 
+let currentUser = null;
+let authToken = localStorage.getItem('mobeng_auth_token') || '';
+
+function isAdminUser() {
+  return currentUser && (currentUser.role === 'admin' || currentUser.role === 'superadmin');
+}
+
+function isSuperAdminUser() {
+  return currentUser && currentUser.role === 'superadmin';
+}
+
+function getAuthHeaders(extra = {}) {
+  const h = { ...extra };
+  if (authToken) h['Authorization'] = `Bearer ${authToken}`;
+  const adminKeyVal = (document.getElementById('aiAdminKey')?.value || document.getElementById('adminKey')?.value || '').trim();
+  if (adminKeyVal && !h['x-admin-key']) h['x-admin-key'] = adminKeyVal;
+  return h;
+}
+
 async function apiFetch(path, opts={}) {
-  const res = await fetch(API + path, opts);
+  const headers = { ...(opts.headers || {}) };
+  if (authToken && !headers['Authorization']) {
+    headers['Authorization'] = `Bearer ${authToken}`;
+  }
+  const res = await fetch(API + path, { ...opts, headers });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error || `HTTP ${res.status}`);
@@ -1721,11 +1870,12 @@ document.getElementById('modalEdit').onclick = () => {
 
 document.getElementById('modalDelete').onclick = async () => {
   if (!confirm('Hapus data ini?')) return;
-  const key = document.getElementById('adminKey').value || prompt('Admin Key:');
-  if (!key) return;
+  const key = document.getElementById('adminKey').value || (isAdminUser() ? '' : prompt('Admin Key:'));
+  if (!key && !isAdminUser()) return;
   try {
+    const headers = getAuthHeaders(key ? { 'x-admin-key': key } : {});
     await fetch(`${API}/api/kendaraan/${currentDetailId}`, {
-      method:'DELETE', headers:{'x-admin-key':key}
+      method:'DELETE', headers
     }).then(r => { if (!r.ok) throw new Error('Unauthorized atau error'); });
     toast('Data berhasil dihapus!');
     closeModal();
@@ -1784,8 +1934,8 @@ function closeAdmin() {
 }
 
 document.getElementById('adminSave').onclick = async () => {
-  const key = document.getElementById('adminKey').value;
-  if (!key) { toast('Masukkan Admin Key terlebih dahulu.', 'error'); return; }
+  const key = document.getElementById('adminKey').value.trim();
+  if (!key && !isAdminUser()) { toast('Login sebagai Admin atau masukkan Admin Key terlebih dahulu.', 'error'); return; }
 
   const id = document.getElementById('editId').value;
   const body = {
@@ -1824,7 +1974,7 @@ document.getElementById('adminSave').onclick = async () => {
   try {
     await fetch(API + url, {
       method,
-      headers:{'Content-Type':'application/json','x-admin-key':key},
+      headers: getAuthHeaders({ 'Content-Type': 'application/json', ...(key ? { 'x-admin-key': key } : {}) }),
       body:JSON.stringify(body)
     }).then(async r => {
       if (!r.ok) { const e = await r.json(); throw new Error(e.error || 'Error'); }
@@ -1850,6 +2000,10 @@ document.getElementById('adminSave').onclick = async () => {
 // EXPORT CSV (WAJIB ADMIN KEY — VIA HEADER x-admin-key)
 // ═══════════════════════════════════════════════════════════════════════
 function openCsvModal() {
+  if (isAdminUser()) {
+    executeCsvDownload(true);
+    return;
+  }
   const existingKey = (document.getElementById('adminKey').value || document.getElementById('aiAdminKey').value || '').trim();
   const inp = document.getElementById('csvAdminKey');
   inp.value = existingKey;
@@ -1862,13 +2016,12 @@ function closeCsvModal() {
   document.getElementById('csvAdminKey').value = '';
 }
 
-async function executeCsvDownload() {
-  const key = document.getElementById('csvAdminKey').value.trim();
-  if (!key) { toast('Masukkan Admin Key terlebih dahulu.', 'error'); return; }
+async function executeCsvDownload(viaSession = false) {
+  const key = viaSession ? '' : document.getElementById('csvAdminKey').value.trim();
+  if (!key && !isAdminUser()) { toast('Login sebagai Admin atau masukkan Admin Key terlebih dahulu.', 'error'); return; }
 
   const btn = document.getElementById('csvDownloadConfirm');
-  btn.disabled = true;
-  btn.textContent = 'Mengunduh…';
+  if (btn) { btn.disabled = true; btn.textContent = 'Mengunduh…'; }
 
   const qs = new URLSearchParams();
   if (state.q)        qs.set('q',        state.q);
@@ -1882,7 +2035,7 @@ async function executeCsvDownload() {
 
   try {
     const res = await fetch(`${API}/api/export/csv?${qs}`, {
-      headers: { 'x-admin-key': key }
+      headers: getAuthHeaders(key ? { 'x-admin-key': key } : {})
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
@@ -1898,16 +2051,16 @@ async function executeCsvDownload() {
     a.remove();
     URL.revokeObjectURL(url);
 
-    // Sinkronkan admin key di sesi ini
-    document.getElementById('adminKey').value = key;
-    document.getElementById('aiAdminKey').value = key;
+    if (key) {
+      document.getElementById('adminKey').value = key;
+      document.getElementById('aiAdminKey').value = key;
+    }
     closeCsvModal();
     toast('File CSV berhasil diunduh!');
   } catch (e) {
     toast(e.message, 'error');
   } finally {
-    btn.disabled = false;
-    btn.textContent = 'Download CSV';
+    if (btn) { btn.disabled = false; btn.textContent = 'Download CSV'; }
   }
 }
 
@@ -1991,7 +2144,7 @@ document.getElementById('fuelToggle').addEventListener('click', e => {
 });
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { closeModal(); closeAdmin(); closeAiModal(); closeCsvModal(); }
+  if (e.key === 'Escape') { closeModal(); closeAdmin(); closeAiModal(); closeCsvModal(); closeLoginModal(); closeUserMgmtModal(); }
 });
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -2119,13 +2272,13 @@ function populateAiModelSelect(providerKey, selectedModel = '', customModels = n
 
 async function loadAiSettingsFromServer(silent = false) {
   const key = getAiAdminKey();
-  if (!key) {
+  if (!key && !isAdminUser()) {
     setAiLocked(true);
-    if (!silent) toast('Masukkan Admin Key terlebih dahulu.', 'error');
+    if (!silent) toast('Login sebagai Admin/Super Admin atau masukkan Admin Key terlebih dahulu.', 'error');
     return;
   }
   try {
-    const cfg = await apiFetch('/api/ai/settings', { headers: { 'x-admin-key': key } });
+    const cfg = await apiFetch('/api/ai/settings', { headers: key ? { 'x-admin-key': key } : {} });
     setAiLocked(false);
     document.getElementById('aiProvider').value = cfg.provider || 'gemini';
     document.getElementById('aiBaseUrl').value = cfg.base_url || '';
@@ -2157,7 +2310,7 @@ async function openAiModal(tab = 'research') {
     document.getElementById('aiAdminKey').value = existingKey;
   }
   document.getElementById('aiModal').classList.add('open');
-  if (getAiAdminKey()) {
+  if (isAdminUser() || getAiAdminKey()) {
     loadAiSettingsFromServer(true);
   }
 }
@@ -2204,8 +2357,8 @@ document.getElementById('aiFocusPreset').addEventListener('change', e => {
 
 async function fetchLiveAiModels(silent = false) {
   const key = getAiAdminKey();
-  if (!key) {
-    if (!silent) toast('Masukkan Admin Key terlebih dahulu.', 'error');
+  if (!key && !isAdminUser()) {
+    if (!silent) toast('Login sebagai Admin atau masukkan Admin Key terlebih dahulu.', 'error');
     return;
   }
   const btn = document.getElementById('btnFetchAiModels');
@@ -2261,7 +2414,7 @@ document.getElementById('aiApiKey').addEventListener('change', () => {
 
 document.getElementById('btnSaveAiSettings').onclick = async () => {
   const key = getAiAdminKey();
-  if (!key) { toast('Masukkan Admin Key terlebih dahulu.', 'error'); return; }
+  if (!key && !isAdminUser()) { toast('Login sebagai Admin atau masukkan Admin Key terlebih dahulu.', 'error'); return; }
   const model = (document.getElementById('aiModelCustom').value || document.getElementById('aiModelSelect').value || '').trim();
   try {
     const res = await apiFetch('/api/ai/settings', {
@@ -2287,7 +2440,7 @@ document.getElementById('btnSaveAiSettings').onclick = async () => {
 
 document.getElementById('btnTestAiConn').onclick = async () => {
   const key = getAiAdminKey();
-  if (!key) { toast('Masukkan Admin Key terlebih dahulu.', 'error'); return; }
+  if (!key && !isAdminUser()) { toast('Login sebagai Admin atau masukkan Admin Key terlebih dahulu.', 'error'); return; }
   const model = (document.getElementById('aiModelCustom').value || document.getElementById('aiModelSelect').value || '').trim();
   setAiStatus('aiSettingsStatus', `<span class="ai-spinner"></span>Menguji koneksi &amp; grounded search ke provider AI…`);
   try {
@@ -2335,7 +2488,7 @@ document.getElementById('btnAiCancelConfirm').onclick = () => {
 
 document.getElementById('btnAiDiscover').onclick = async () => {
   const key = getAiAdminKey();
-  if (!key) { toast('Masukkan Admin Key terlebih dahulu.', 'error'); return; }
+  if (!key && !isAdminUser()) { toast('Login sebagai Admin atau masukkan Admin Key terlebih dahulu.', 'error'); return; }
 
   const focusPreset = document.getElementById('aiFocusPreset').value;
   const focus = focusPreset === 'custom'
@@ -2410,7 +2563,7 @@ document.getElementById('btnAiDiscover').onclick = async () => {
 // ── TAHAP 2: EKSEKUSI ENRICHMENT & INSERT SETELAH KONFIRMASI USER ───────────
 document.getElementById('btnAiConfirmApply').onclick = async () => {
   const key = getAiAdminKey();
-  if (!key) { toast('Masukkan Admin Key terlebih dahulu.', 'error'); return; }
+  if (!key && !isAdminUser()) { toast('Login sebagai Admin atau masukkan Admin Key terlebih dahulu.', 'error'); return; }
 
   const selected = [];
   document.querySelectorAll('.ai-cand-chk:checked').forEach(chk => {
@@ -2549,8 +2702,255 @@ document.getElementById('btnAiConfirmApply').onclick = async () => {
 };
 
 // ═══════════════════════════════════════════════════════════════════════
+// AUTHENTICATION (LOGIN / LOGOUT) & USER MANAGEMENT (SUPER ADMIN)
+// ═══════════════════════════════════════════════════════════════════════
+function renderAuthBar() {
+  const bar = document.getElementById('authBar');
+  if (!bar) return;
+
+  if (!currentUser) {
+    bar.innerHTML = `<button class="btn btn-amber" id="btnOpenLogin" type="button" onclick="openLoginModal()">🔑 Login</button>`;
+    return;
+  }
+
+  const roleLabels = { superadmin: 'SUPER ADMIN', admin: 'ADMIN', user: 'USER' };
+  const roleText = roleLabels[currentUser.role] || currentUser.role;
+  const userMgmtBtn = isSuperAdminUser()
+    ? `<button class="btn btn-ai" type="button" onclick="openUserMgmtModal()">👥 User Management</button>`
+    : '';
+
+  bar.innerHTML = `
+    <div class="user-pill">
+      <span class="role-badge ${currentUser.role}">${roleText}</span>
+      <span>${currentUser.email}</span>
+    </div>
+    ${userMgmtBtn}
+    <button class="btn" type="button" onclick="logoutUser()">Keluar</button>
+  `;
+}
+
+async function restoreAuthSession() {
+  if (!authToken) {
+    currentUser = null;
+    renderAuthBar();
+    return;
+  }
+  try {
+    const res = await apiFetch('/api/auth/me');
+    currentUser = res.user || null;
+  } catch (_) {
+    authToken = '';
+    currentUser = null;
+    localStorage.removeItem('mobeng_auth_token');
+  }
+  renderAuthBar();
+}
+
+function openLoginModal() {
+  hideAiStatus('loginStatus');
+  document.getElementById('loginModal').classList.add('open');
+  setTimeout(() => document.getElementById('loginEmail').focus(), 60);
+}
+
+function closeLoginModal() {
+  document.getElementById('loginModal').classList.remove('open');
+  document.getElementById('loginPassword').value = '';
+}
+
+function logoutUser() {
+  authToken = '';
+  currentUser = null;
+  localStorage.removeItem('mobeng_auth_token');
+  document.getElementById('adminKey').value = '';
+  document.getElementById('aiAdminKey').value = '';
+  setAiLocked(true);
+  renderAuthBar();
+  toast('Anda telah keluar dari akun.');
+}
+
+document.getElementById('loginClose').onclick = closeLoginModal;
+document.getElementById('loginCancel').onclick = closeLoginModal;
+document.getElementById('loginModal').onclick = e => { if (e.target.id === 'loginModal') closeLoginModal(); };
+
+document.getElementById('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const btn = document.getElementById('loginSubmit');
+  btn.disabled = true;
+  btn.textContent = 'Memproses…';
+  hideAiStatus('loginStatus');
+
+  try {
+    const res = await apiFetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    authToken = res.token;
+    currentUser = res.user;
+    localStorage.setItem('mobeng_auth_token', authToken);
+    renderAuthBar();
+    closeLoginModal();
+    toast(`Selamat datang, ${currentUser.name || currentUser.email} (${currentUser.role.toUpperCase()})!`, 'success', 4500);
+  } catch (err) {
+    setAiStatus('loginStatus', `✕ ${err.message}`, 'err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Masuk';
+  }
+});
+
+// ── USER MANAGEMENT (KHUSUS SUPER ADMIN) ────────────────────────────────────
+async function openUserMgmtModal() {
+  if (!isSuperAdminUser()) {
+    toast('Hanya Super Admin yang dapat membuka User Management.', 'error');
+    return;
+  }
+  hideAiStatus('userMgmtStatus');
+  document.getElementById('userMgmtModal').classList.add('open');
+  await loadUsersList();
+}
+
+function closeUserMgmtModal() {
+  document.getElementById('userMgmtModal').classList.remove('open');
+}
+
+document.getElementById('userMgmtClose').onclick = closeUserMgmtModal;
+document.getElementById('userMgmtModal').onclick = e => { if (e.target.id === 'userMgmtModal') closeUserMgmtModal(); };
+
+async function loadUsersList() {
+  const tbody = document.getElementById('userTableBody');
+  tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--muted);">Memuat…</td></tr>`;
+  try {
+    const users = await apiFetch('/api/users');
+    if (!users.length) {
+      tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--muted);">Belum ada user.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = users.map(u => {
+      const isSelf = currentUser && currentUser.id === u.id;
+      return `
+        <tr>
+          <td>
+            <div style="font-weight:600;color:var(--text);">${u.name || '—'}${isSelf ? ' <span style="color:var(--amber);font-size:10px;">(Anda)</span>' : ''}</div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);">${u.email}</div>
+          </td>
+          <td>
+            <select onchange="updateUserRole(${u.id}, this.value)" ${isSelf ? 'disabled title="Tidak dapat mengubah role sendiri"' : ''}>
+              <option value="user" ${u.role === 'user' ? 'selected' : ''}>User</option>
+              <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
+              <option value="superadmin" ${u.role === 'superadmin' ? 'selected' : ''}>Super Admin</option>
+            </select>
+          </td>
+          <td>
+            <span class="role-badge ${u.is_active ? 'user' : 'admin'}" style="${u.is_active ? '' : 'background:var(--red-dim);color:#ff8a75;border-color:var(--red);'}">
+              ${u.is_active ? 'Aktif' : 'Nonaktif'}
+            </span>
+          </td>
+          <td>
+            <div class="user-actions-cell">
+              <button class="btn" type="button" onclick="resetUserPassword(${u.id}, '${u.email}')">Reset Pass</button>
+              ${!isSelf ? `<button class="btn" type="button" onclick="toggleUserActive(${u.id}, ${!u.is_active})">${u.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button>` : ''}
+              ${!isSelf ? `<button class="btn btn-red" type="button" onclick="deleteUserAccount(${u.id}, '${u.email}')">Hapus</button>` : ''}
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="4" style="color:var(--red);">${err.message}</td></tr>`;
+  }
+}
+
+document.getElementById('addUserForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = document.getElementById('btnCreateUser');
+  btn.disabled = true;
+  hideAiStatus('userMgmtStatus');
+  try {
+    const body = {
+      name: document.getElementById('newUserName').value.trim(),
+      email: document.getElementById('newUserEmail').value.trim(),
+      password: document.getElementById('newUserPassword').value,
+      role: document.getElementById('newUserRole').value
+    };
+    const created = await apiFetch('/api/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    document.getElementById('addUserForm').reset();
+    setAiStatus('userMgmtStatus', `✓ User <strong>${created.email}</strong> (${created.role.toUpperCase()}) berhasil ditambahkan!`, 'ok');
+    toast(`User ${created.email} berhasil dibuat!`);
+    await loadUsersList();
+  } catch (err) {
+    setAiStatus('userMgmtStatus', `✕ ${err.message}`, 'err');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+async function updateUserRole(id, role) {
+  try {
+    await apiFetch(`/api/users/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role })
+    });
+    toast(`Role user diperbarui menjadi ${role.toUpperCase()}.`);
+    await loadUsersList();
+  } catch (err) {
+    toast(err.message, 'error');
+    await loadUsersList();
+  }
+}
+
+async function toggleUserActive(id, is_active) {
+  try {
+    await apiFetch(`/api/users/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ is_active })
+    });
+    toast(is_active ? 'User diaktifkan.' : 'User dinonaktifkan.');
+    await loadUsersList();
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+async function resetUserPassword(id, email) {
+  const newPwd = prompt(`Masukkan password baru untuk ${email} (min. 6 karakter):`);
+  if (!newPwd) return;
+  if (newPwd.length < 6) { toast('Password minimal 6 karakter.', 'error'); return; }
+  try {
+    await apiFetch(`/api/users/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: newPwd })
+    });
+    toast(`Password untuk ${email} berhasil direset!`);
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+async function deleteUserAccount(id, email) {
+  if (!confirm(`Yakin ingin menghapus akun ${email}?`)) return;
+  try {
+    await apiFetch(`/api/users/${id}`, { method: 'DELETE' });
+    toast(`User ${email} berhasil dihapus.`);
+    await loadUsersList();
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
 // BOOT
 // ═══════════════════════════════════════════════════════════════════════
+restoreAuthSession();
 init();
 </script>
 </body>
