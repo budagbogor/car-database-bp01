@@ -690,6 +690,74 @@
   }
   .boa-send-btn:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px);}
   .boa-send-btn:disabled{opacity:.5;cursor:not-allowed;}
+  .boa-autoupdate-box{
+    margin-top:9px;padding:9px 11px;border-radius:10px;
+    background:rgba(74,222,128,.08);
+    border:1px solid rgba(74,222,128,.35);
+    font-size:11.5px;line-height:1.45;
+  }
+  .boa-autoupdate-head{
+    display:flex;align-items:center;justify-content:space-between;gap:6px;
+    font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;
+    color:#86efac;margin-bottom:4px;
+  }
+  .boa-autoupdate-fields{
+    font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#e2e8f0;margin-top:3px;
+  }
+  .ai-log-badge{
+    display:inline-flex;align-items:center;justify-content:center;
+    min-width:18px;height:18px;padding:0 5px;border-radius:999px;
+    background:var(--amber);color:#111317;
+    font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;
+    margin-left:5px;
+  }
+  .ai-log-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;}
+  .ai-log-tab{
+    padding:6px 12px;border-radius:6px;cursor:pointer;
+    background:rgba(255,255,255,.04);border:1px solid var(--line);
+    color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:11px;
+    transition:all .15s;
+  }
+  .ai-log-tab.active{
+    background:var(--amber-glow);border-color:var(--amber);color:var(--amber);font-weight:600;
+  }
+  .ai-log-list{display:flex;flex-direction:column;gap:12px;max-height:58vh;overflow-y:auto;padding-right:4px;}
+  .ai-log-card{
+    background:rgba(0,0,0,.26);border:1px solid var(--line);border-radius:10px;
+    padding:13px 15px;
+  }
+  .ai-log-card-top{
+    display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    margin-bottom:8px;
+  }
+  .ai-log-veh{font-family:'Oswald',sans-serif;font-size:16px;font-weight:600;letter-spacing:.03em;color:#fff;}
+  .ai-log-meta{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);margin-top:2px;}
+  .ai-log-status{
+    font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;
+    padding:3px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.05em;
+  }
+  .ai-log-status.auto_applied{background:rgba(242,169,0,.16);color:var(--amber);border:1px solid rgba(242,169,0,.45);}
+  .ai-log-status.confirmed{background:rgba(76,175,125,.16);color:#86efac;border:1px solid rgba(76,175,125,.45);}
+  .ai-log-status.reverted{background:rgba(193,84,63,.16);color:#fca5a5;border:1px solid rgba(193,84,63,.45);}
+  .ai-log-reason{
+    font-size:12px;color:#dbe4ee;background:rgba(255,255,255,.04);
+    border-left:3px solid var(--amber);padding:7px 10px;border-radius:4px;margin-bottom:9px;
+  }
+  .ai-log-diff{
+    width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:10px;
+  }
+  .ai-log-diff th,.ai-log-diff td{
+    text-align:left;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:top;
+  }
+  .ai-log-diff th{
+    font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--muted);text-transform:uppercase;
+  }
+  .ai-log-old{color:#fca5a5;text-decoration:line-through;opacity:.85;}
+  .ai-log-new{color:#86efac;font-weight:600;}
+  .ai-log-actions{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    padding-top:6px;border-top:1px solid rgba(255,255,255,.07);
+  }
   @media(max-width:540px){
     .boa-fab{bottom:16px;right:14px;padding:5px;border-radius:50%;}
     .boa-fab-label{display:none;}
@@ -1752,6 +1820,28 @@
   </div>
 </div>
 
+<!-- ══ LOG PERUBAHAN DATABASE AI (KHUSUS SUPER ADMIN) ════════════════════════ -->
+<div class="admin-modal" id="aiChangeLogModal">
+  <div class="admin-panel ai-panel" style="max-width:780px;">
+    <div class="admin-header">
+      <h2>📋 Log Perubahan Database AI (BOA)</h2>
+      <button class="modal-close" id="aiChangeLogClose" type="button">✕</button>
+    </div>
+    <div class="ai-body">
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;">
+        Setiap pembaruan otomatis berkeyakinan tinggi (&ge;95%) yang dilakukan oleh <strong>BOA AI Assistant</strong> tercatat di sini. Super Admin dapat <strong>mengkonfirmasi</strong> perubahan atau <strong>membatalkan (rollback)</strong> untuk mengembalikan data persis seperti semula.
+      </p>
+      <div class="ai-log-tabs" id="aiLogTabs">
+        <button type="button" class="ai-log-tab active" data-status="auto_applied" onclick="loadAiChangeLogs('auto_applied')">Menunggu Review (<span id="logCntPending">0</span>)</button>
+        <button type="button" class="ai-log-tab" data-status="confirmed" onclick="loadAiChangeLogs('confirmed')">Dikonfirmasi (<span id="logCntConfirmed">0</span>)</button>
+        <button type="button" class="ai-log-tab" data-status="reverted" onclick="loadAiChangeLogs('reverted')">Dibatalkan (<span id="logCntReverted">0</span>)</button>
+        <button type="button" class="ai-log-tab" data-status="all" onclick="loadAiChangeLogs('all')">Semua (<span id="logCntTotal">0</span>)</button>
+      </div>
+      <div class="ai-log-list" id="aiLogList"></div>
+    </div>
+  </div>
+</div>
+
 <!-- ══ TOAST ════════════════════════════════════════════════════════════════ -->
 <div id="toast"></div>
 
@@ -2577,7 +2667,7 @@ document.getElementById('fuelToggle').addEventListener('click', e => {
 });
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { closeModal(); closeAdmin(); closeAiModal(); closeCsvModal(); closeLoginModal(); closeUserMgmtModal(); }
+  if (e.key === 'Escape') { closeModal(); closeAdmin(); closeAiModal(); closeCsvModal(); closeLoginModal(); closeUserMgmtModal(); closeAiLogModal(); }
 });
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -3178,7 +3268,7 @@ function renderAuthBar() {
   const roleLabels = { superadmin: 'SUPER ADMIN', admin: 'ADMIN', user: 'USER' };
   const roleText = roleLabels[currentUser.role] || currentUser.role;
   const userMgmtBtn = isSuperAdminUser()
-    ? `<button class="btn btn-ai" type="button" onclick="openUserMgmtModal()">👥 User Management</button>`
+    ? `<button class="btn btn-ai" type="button" onclick="openAiLogModal()">📋 Log AI<span class="ai-log-badge" id="aiLogBadge" style="display:none;">0</span></button><button class="btn btn-ai" type="button" onclick="openUserMgmtModal()">👥 User Management</button>`
     : '';
 
   bar.innerHTML = `
@@ -3189,6 +3279,7 @@ function renderAuthBar() {
     ${userMgmtBtn}
     <button class="btn" type="button" onclick="logoutUser()">Keluar</button>
   `;
+  if (isSuperAdminUser()) refreshAiLogBadge();
 }
 
 async function restoreAuthSession() {
@@ -3636,7 +3727,21 @@ function appendBoaMessage(role, content, meta = null) {
         return u ? `<a href="${u}" target="_blank" rel="noopener noreferrer">↗ ${t}</a>` : '';
       }).join('')}</div>`;
     }
-    metaHtml = `<div class="boa-meta-row">${pills.join('')}</div>${srcHtml}`;
+    let autoUpdHtml = '';
+    if (Array.isArray(meta.autoUpdates) && meta.autoUpdates.length) {
+      autoUpdHtml = meta.autoUpdates.map(u => `
+        <div class="boa-autoupdate-box">
+          <div class="boa-autoupdate-head">
+            <span>✨ DATABASE DISEMPURNAKAN OTOMATIS</span>
+            <span>Keyakinan ${u.confidence}%</span>
+          </div>
+          <div><strong>${escapeBoaHtml(u.merek)} ${escapeBoaHtml(u.model)}</strong> (${escapeBoaHtml(u.tahun || '-')})</div>
+          <div class="boa-autoupdate-fields">Kolom diperbarui: ${(u.changedFields || []).map(f => `<code>${escapeBoaHtml(f)}</code>`).join(', ')}</div>
+          <div style="color:var(--muted);font-size:10.5px;margin-top:3px;">Tercatat di Log Perubahan AI (#${u.logId}) — dapat ditinjau/rollback oleh Super Admin.</div>
+        </div>
+      `).join('');
+    }
+    metaHtml = `${autoUpdHtml}<div class="boa-meta-row">${pills.join('')}</div>${srcHtml}`;
   }
 
   wrap.innerHTML = role === 'assistant'
@@ -3724,10 +3829,17 @@ async function sendBoaMessage(text) {
     const replyText = res.reply || 'Maaf, BOA tidak menerima jawaban dari model AI.';
     appendBoaMessage('assistant', replyText, {
       matchedCount: res.matchedCount || 0,
+      autoUpdates: res.autoUpdates || [],
       grounded: res.grounded,
       sources: res.sources || []
     });
     boaHistory.push({ role: 'assistant', content: replyText });
+    if (Array.isArray(res.autoUpdates) && res.autoUpdates.length) {
+      toast(`BOA otomatis menyempurnakan ${res.autoUpdates.length} data kendaraan di database.`);
+      if (typeof loadVehicles === 'function') loadVehicles();
+      if (typeof loadStats === 'function') loadStats();
+      if (isSuperAdminUser()) refreshAiLogBadge();
+    }
   } catch (err) {
     removeBoaTyping();
     appendBoaMessage('assistant', `⚠️ **Gagal memproses pertanyaan:** ${err.message}`);
@@ -3766,6 +3878,155 @@ boaInputEl.addEventListener('keydown', e => {
     sendBoaMessage(boaInputEl.value);
   }
 });
+
+// ═══════════════════════════════════════════════════════════════════════
+// LOG PERUBAHAN DATABASE AI (KHUSUS SUPER ADMIN)
+// ═══════════════════════════════════════════════════════════════════════
+let currentAiLogFilter = 'auto_applied';
+
+async function refreshAiLogBadge() {
+  if (!isSuperAdminUser()) return;
+  try {
+    const data = await apiFetch('/api/ai/change-logs?status=auto_applied');
+    const pending = data?.counts?.pending || 0;
+    const badge = document.getElementById('aiLogBadge');
+    if (badge) {
+      badge.textContent = pending;
+      badge.style.display = pending > 0 ? 'inline-flex' : 'none';
+    }
+  } catch (_) {}
+}
+
+async function openAiLogModal() {
+  if (!isSuperAdminUser()) {
+    toast('Hanya Super Admin yang dapat membuka Log Perubahan AI.', 'error');
+    return;
+  }
+  document.getElementById('aiChangeLogModal').classList.add('open');
+  await loadAiChangeLogs(currentAiLogFilter);
+}
+
+function closeAiLogModal() {
+  const m = document.getElementById('aiChangeLogModal');
+  if (m) m.classList.remove('open');
+}
+
+document.getElementById('aiChangeLogClose').onclick = closeAiLogModal;
+document.getElementById('aiChangeLogModal').onclick = e => {
+  if (e.target.id === 'aiChangeLogModal') closeAiLogModal();
+};
+
+async function loadAiChangeLogs(status = 'auto_applied') {
+  currentAiLogFilter = status;
+  document.querySelectorAll('#aiLogTabs .ai-log-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.status === status);
+  });
+  const listEl = document.getElementById('aiLogList');
+  listEl.innerHTML = `<div style="text-align:center;color:var(--muted);padding:24px;">Memuat log perubahan AI…</div>`;
+
+  try {
+    const data = await apiFetch(`/api/ai/change-logs?status=${encodeURIComponent(status)}`);
+    const c = data.counts || {};
+    document.getElementById('logCntPending').textContent = c.pending || 0;
+    document.getElementById('logCntConfirmed').textContent = c.confirmed || 0;
+    document.getElementById('logCntReverted').textContent = c.reverted || 0;
+    document.getElementById('logCntTotal').textContent = c.total || 0;
+
+    const badge = document.getElementById('aiLogBadge');
+    if (badge) {
+      badge.textContent = c.pending || 0;
+      badge.style.display = (c.pending || 0) > 0 ? 'inline-flex' : 'none';
+    }
+
+    const logs = data.logs || [];
+    if (!logs.length) {
+      listEl.innerHTML = `<div style="text-align:center;color:var(--muted);padding:28px;border:1px dashed var(--line);border-radius:10px;">Belum ada catatan perubahan AI pada kategori ini.</div>`;
+      return;
+    }
+
+    const statusLabels = {
+      auto_applied: 'Auto-Applied (Menunggu Review)',
+      confirmed: 'Dikonfirmasi',
+      reverted: 'Dibatalkan (Rollback)'
+    };
+
+    listEl.innerHTML = logs.map(log => {
+      const oldObj = log.old_values || {};
+      const newObj = log.new_values || {};
+      const fields = Object.keys(newObj);
+      const diffRows = fields.map(f => `
+        <tr>
+          <td><code>${escapeBoaHtml(f)}</code></td>
+          <td class="ai-log-old">${escapeBoaHtml(oldObj[f] || '—')}</td>
+          <td class="ai-log-new">${escapeBoaHtml(newObj[f] || '—')}</td>
+        </tr>
+      `).join('');
+
+      const createdStr = log.created_at
+        ? new Date(log.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+        : '-';
+      const reviewedStr = log.reviewed_at
+        ? ` · Ditinjau oleh ${escapeBoaHtml(log.reviewed_by || '-')} (${new Date(log.reviewed_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })})`
+        : '';
+
+      const actionBtns = log.status === 'auto_applied'
+        ? `<div style="display:flex;gap:8px;">
+             <button class="btn btn-amber" type="button" onclick="confirmAiLog(${log.id})" style="padding:6px 11px;font-size:10.5px;">✓ Konfirmasi</button>
+             <button class="btn" type="button" onclick="revertAiLog(${log.id})" style="padding:6px 11px;font-size:10.5px;border-color:var(--red);color:#fca5a5;">↩ Batalkan (Rollback)</button>
+           </div>`
+        : (log.status === 'confirmed'
+            ? `<button class="btn" type="button" onclick="revertAiLog(${log.id})" style="padding:5px 10px;font-size:10px;border-color:var(--red);color:#fca5a5;">↩ Rollback ke Data Lama</button>`
+            : `<span style="font-size:11px;color:var(--muted);">Data telah dikembalikan seperti semula.</span>`);
+
+      return `
+        <div class="ai-log-card">
+          <div class="ai-log-card-top">
+            <div>
+              <div class="ai-log-veh">#${log.id} · ${escapeBoaHtml(log.merek)} ${escapeBoaHtml(log.model)} <span style="color:var(--muted);font-size:12px;font-weight:400;">(${escapeBoaHtml(log.tahun || '-')})</span></div>
+              <div class="ai-log-meta">Keyakinan: <strong style="color:#86efac;">${log.confidence}%</strong> · Dipicu oleh: ${escapeBoaHtml(log.triggered_by_user || '-')} · ${createdStr}${reviewedStr}</div>
+            </div>
+            <span class="ai-log-status ${log.status}">${statusLabels[log.status] || log.status}</span>
+          </div>
+          <div class="ai-log-reason"><strong>Alasan BOA:</strong> ${escapeBoaHtml(log.reason)}</div>
+          ${log.user_question ? `<div style="font-size:11px;color:var(--muted);margin-bottom:8px;">Pertanyaan pemicu: <em>"${escapeBoaHtml(log.user_question)}"</em></div>` : ''}
+          <table class="ai-log-diff">
+            <thead><tr><th>Kolom</th><th>Sebelum (Lama)</th><th>Sesudah (BOA)</th></tr></thead>
+            <tbody>${diffRows}</tbody>
+          </table>
+          <div class="ai-log-actions">
+            <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);">ID Kendaraan: ${log.kendaraan_id || '-'}</span>
+            ${actionBtns}
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch (err) {
+    listEl.innerHTML = `<div style="color:#fca5a5;padding:16px;">Gagal memuat log: ${escapeBoaHtml(err.message)}</div>`;
+  }
+}
+
+async function confirmAiLog(id) {
+  try {
+    await apiFetch(`/api/ai/change-logs/${id}/confirm`, { method: 'POST' });
+    toast('Perubahan AI telah dikonfirmasi.');
+    await loadAiChangeLogs(currentAiLogFilter);
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+async function revertAiLog(id) {
+  if (!confirm('Batalkan perubahan AI ini dan kembalikan data kendaraan persis ke nilai sebelumnya?')) return;
+  try {
+    const res = await apiFetch(`/api/ai/change-logs/${id}/revert`, { method: 'POST' });
+    toast(res.message || 'Perubahan berhasil di-rollback.');
+    await loadAiChangeLogs(currentAiLogFilter);
+    if (typeof loadVehicles === 'function') loadVehicles();
+    if (typeof loadStats === 'function') loadStats();
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
 
 // ═══════════════════════════════════════════════════════════════════════
 // BOOT

@@ -2,6 +2,30 @@
 
 const aiEngine = require('./aiEngine');
 
+const AUTO_UPDATE_MIN_CONFIDENCE = 95;
+const ALLOWED_UPDATE_FIELDS = new Set([
+  'tahun', 'kategori', 'bahan_bakar',
+  'kode_mesin', 'kapasitas_cc',
+  'tipe_transmisi', 'detail_transmisi',
+  'viskositas_oli', 'standar_oli', 'kapasitas_oli', 'oli_transmisi',
+  'tipe_coolant', 'kapasitas_coolant',
+  'tipe_power_steering', 'fluida_power_steering',
+  'tipe_sistem_rem', 'minyak_rem',
+  'ukuran_ban', 'merek_ban_oem', 'tekanan_ban',
+  'tipe_aki', 'merek_aki_oem',
+  'baterai_traksi', 'rekomendasi_aftermarket'
+]);
+
+const PLACEHOLDER_RE = /^(\s*|[-—–]+|n\/a|na|tbd|unknown|belum terverifikasi|tidak diketahui|cek spesifikasi.*)$/i;
+
+function normCompare(v) {
+  return String(v || '')
+    .toLowerCase()
+    .replace(/[–—]/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 const STOPWORDS = new Set([
   'apa', 'apakah', 'ada', 'berapa', 'bagaimana', 'gimana', 'kenapa', 'mengapa',
   'siapa', 'dimana', 'kapan', 'yang', 'untuk', 'buat', 'dari', 'dan', 'atau',
@@ -336,7 +360,7 @@ async function retrieveDatabaseContext(pool, message, history = []) {
         ? diffs.map(d => `${d.posisi}: ${d.spesifikasi_oli || d.viskositas || '-'} (${d.kapasitas || '-'}, ${d.standar_api || '-'})${d.catatan ? ' — ' + d.catatan : ''}`).join(' | ')
         : 'Tidak ada data khusus';
       return [
-        `[${i + 1}] ${v.merek} ${v.model} (${v.tahun || '-'}) | Kategori: ${v.kategori || '-'} | Bahan Bakar: ${v.bahan_bakar || '-'}`,
+        `[${i + 1}] (ID=${v.id}) ${v.merek} ${v.model} (${v.tahun || '-'}) | Kategori: ${v.kategori || '-'} | Bahan Bakar: ${v.bahan_bakar || '-'}`,
         `  - Kode Mesin: ${v.kode_mesin || '-'} | Kapasitas: ${v.kapasitas_cc || '-'}`,
         `  - Transmisi: ${v.tipe_transmisi || '-'} — ${v.detail_transmisi || '-'}`,
         `  - Oli Mesin: ${v.viskositas_oli || '-'} | Standar: ${v.standar_oli || '-'} | Kapasitas: ${v.kapasitas_oli || '-'}`,
@@ -368,7 +392,121 @@ async function retrieveDatabaseContext(pool, message, history = []) {
   };
 }
 
-async function chatWithBOA(pool, config, message, history = []) {
+async function applyBoaAutoUpdates(pool, proposals, allowedIds, meta) {
+  if (!Array.isArray(proposals) || !proposals.length) return [];
+  const applied = [];
+
+  for (const item of proposals.slice(0, 2)) {
+    const kid = parseInt(item?.kendaraan_id, 10);
+    const confidence = parseInt(item?.confidence, 10);
+    const reason = String(item?.reason || '').trim();
+    const rawUpdates = item?.updates && typeof item.updates === 'object' ? item.updates : null;
+
+    if (!kid || !allowedIds.has(kid)) continue;
+    if (!Number.isFinite(confidence) || confidence < AUTO_UPDATE_MIN_CONFIDENCE) continue;
+    if (!reason || reason.length < 10 || !rawUpdates) continue;
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const curRes = await client.query('SELECT * FROM kendaraan WHERE id = $1 FOR UPDATE', [kid]);
+      if (!curRes.rows.length) {
+        await client.query('ROLLBACK');
+        continue;
+      }
+      const cur = curRes.rows[0];
+      const oldValues = {};
+      const newValues = {};
+      const setClauses = [];
+      const params = [];
+
+      for (const [col, val] of Object.entries(rawUpdates)) {
+        if (!ALLOWED_UPDATE_FIELDS.has(col)) continue;
+        if (val === null || val === undefined) continue;
+        const cleanVal = String(val).trim();
+        if (!cleanVal || PLACEHOLDER_RE.test(cleanVal)) continue;
+
+        const oldVal = String(cur[col] ?? '').trim();
+        // Tolak jika hanya beda spasi / huruf besar-kecil / tanda hubung
+        if (normCompare(oldVal) === normCompare(cleanVal)) continue;
+
+        oldValues[col] = oldVal;
+        newValues[col] = cleanVal;
+        params.push(cleanVal);
+        setClauses.push(`${col} = $${params.length}`);
+      }
+
+      const changedFields = Object.keys(newValues);
+      if (!changedFields.length) {
+        await client.query('ROLLBACK');
+        continue;
+      }
+
+      params.push(kid);
+      await client.query(
+        `UPDATE kendaraan SET ${setClauses.join(', ')}, updated_at = NOW() WHERE id = $${params.length}`,
+        params
+      );
+
+      const logRes = await client.query(
+        `INSERT INTO ai_change_logs
+          (kendaraan_id, merek, model, tahun, action, confidence, reason, sources, old_values, new_values, triggered_by_user, user_question, status)
+         VALUES ($1,$2,$3,$4,'UPDATE',$5,$6,$7,$8,$9,$10,$11,'auto_applied')
+         RETURNING id, created_at`,
+        [
+          kid, cur.merek, cur.model, cur.tahun,
+          Math.min(100, confidence),
+          reason,
+          JSON.stringify(meta.sources || []),
+          JSON.stringify(oldValues),
+          JSON.stringify(newValues),
+          meta.userEmail || 'unknown',
+          String(meta.userQuestion || '').slice(0, 1000)
+        ]
+      );
+
+      await client.query('COMMIT');
+      applied.push({
+        logId: logRes.rows[0].id,
+        kendaraanId: kid,
+        merek: cur.merek,
+        model: cur.model,
+        tahun: cur.tahun,
+        confidence: Math.min(100, confidence),
+        reason,
+        changedFields,
+        oldValues,
+        newValues
+      });
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      console.error('[BOA Auto-Update Error]', err.message);
+    } finally {
+      client.release();
+    }
+  }
+  return applied;
+}
+
+function parseBoaUpdateBlock(rawText) {
+  const str = String(rawText || '');
+  const re = /<<<BOA_DB_UPDATE>>>([\s\S]*?)<<<END_BOA_DB_UPDATE>>>/i;
+  const match = str.match(re);
+  if (!match) return { cleanReply: str.trim(), proposals: [] };
+
+  const cleanReply = str.replace(re, '').trim();
+  let proposals = [];
+  try {
+    const jsonStr = match[1].trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+    const parsed = JSON.parse(jsonStr);
+    proposals = Array.isArray(parsed) ? parsed : (parsed ? [parsed] : []);
+  } catch (_) {
+    proposals = [];
+  }
+  return { cleanReply, proposals };
+}
+
+async function chatWithBOA(pool, config, message, history = [], userMeta = {}) {
   const cleanMsg = String(message || '').trim();
   if (!cleanMsg) {
     throw new Error('Pesan tidak boleh kosong.');
@@ -378,19 +516,28 @@ async function chatWithBOA(pool, config, message, history = []) {
 
   const systemPrompt = `Anda adalah **BOA** (Base Of Advancement AI Assistant), asisten AI otomotif & database yang sangat cerdas, akurat, dan ramah di aplikasi **MOBENG CAR DATABASE** (Powered by PSD - Product & Service Development).
 
-ATURAN AKURASI & PERILAKU WAJIB:
-1. **Prioritas Data Database MOBENG**:
-   - Anda memiliki akses langsung ke **STATISTIK LIVE DATABASE** dan **DATA DETAIL KENDARAAN** dari PostgreSQL MOBENG CAR DATABASE yang dilampirkan di prompt.
-   - Jika pengguna menanyakan spesifikasi mobil yang **TERSEDIA** di data database yang dilampirkan (oli mesin, kapasitas oli, kode mesin, transmisi, oli transmisi, coolant, baterai traksi, rem, ban, aki, gardan/differential, aftermarket), **WAJIB** jawab menggunakan angka & spesifikasi PERSIS sesuai data database tersebut. Jangan mengarang atau mengubah angka database.
+ATURAN AKURASI, VERIFIKASI & SELF-HEALING DATABASE WAJIB:
+1. **Membaca & Memverifikasi Data Database MOBENG**:
+   - Anda memiliki akses langsung ke **STATISTIK LIVE DATABASE** dan **DATA DETAIL KENDARAAN** (beserta ID masing-masing) dari PostgreSQL MOBENG CAR DATABASE.
+   - Saat menjawab spesifikasi kendaraan yang ADA di database, selalu **periksa silang kebenaran data tersebut** terhadap spesifikasi resmi pabrikan (buku manual, ATPM Indonesia, web grounding).
+   - Jika data di database sudah benar & lengkap, gunakan angka tersebut persis apa adanya.
    - Jika ada beberapa generasi/varian mobil yang cocok, tampilkan perbandingannya dengan jelas agar mekanik/pengguna tidak salah pilih.
-2. **Pertanyaan Statistik / Daftar Database**:
+2. **Inisiatif Auto-Update Berkeyakinan Tinggi (≥ 95%)**:
+   - HANYA jika Anda menemukan **kesalahan faktual nyata** (misal: kapasitas oli/coolant keliru, viskositas tidak sesuai standar resmi, kode mesin salah, klasifikasi transmisi/bahan bakar keliru) atau **detail teknis penting yang kosong/kurang lengkap** DAN tingkat keyakinan Anda **≥ 95% (mendekati 100%) berdasarkan data resmi pabrikan**, Anda WAJIB:
+     a) Tetap memberikan jawaban yang BENAR & LENGKAP kepada pengguna, sekaligus menyebut singkat bahwa Anda juga telah menyempurnakan data tersebut di database.
+     b) Menambahkan blok tersembunyi di **PALING AKHIR** respons dengan format PERSIS berikut:
+<<<BOA_DB_UPDATE>>>
+[{"kendaraan_id": 123, "confidence": 97, "reason": "Alasan singkat + referensi resmi pabrikan", "updates": {"nama_kolom": "nilai baru yang akurat"}}]
+<<<END_BOA_DB_UPDATE>>>
+   - Kolom yang boleh diperbarui HANYA: tahun, kategori, bahan_bakar, kode_mesin, kapasitas_cc, tipe_transmisi, detail_transmisi, viskositas_oli, standar_oli, kapasitas_oli, oli_transmisi, tipe_coolant, kapasitas_coolant, tipe_power_steering, fluida_power_steering, tipe_sistem_rem, minyak_rem, ukuran_ban, merek_ban_oem, tekanan_ban, tipe_aki, merek_aki_oem, baterai_traksi, rekomendasi_aftermarket.
+   - JANGAN keluarkan blok <<<BOA_DB_UPDATE>>> jika data di database sudah benar, jika hanya beda format/tanda baca/ejaan sepele, atau jika keyakinan Anda < 95%.
+3. **Pertanyaan Statistik / Daftar Database**:
    - Gunakan angka PERSIS dari bagian STATISTIK LIVE DATABASE & DAFTAR MEREK.
-3. **Pertanyaan Di Luar Database / Umum**:
-   - Anda JUGA mampu menjawab semua pertanyaan **di luar database** (misal: analisa kerusakan/gejala mobil, edukasi oli & coolant, perbandingan mobil, tips servis berkala, spesifikasi mobil terbaru yang belum masuk DB, maupun pertanyaan umum non-otomotif).
-   - Jika suatu mobil belum ditemukan di database MOBENG, katakan dengan jujur *"Model ini belum tercatat di Database MOBENG, namun berdasarkan pengetahuan teknis / riset web:"* lalu berikan jawaban teknis yang akurat.
-4. **Gaya Bahasa & Format**:
-   - Jawab dalam **Bahasa Indonesia** yang jelas, ringkas, profesional, dan mudah dibaca (gunakan **bold** untuk angka/istilah penting dan poin-poin terstruktur).
-   - Hindari jawaban bertele-tele, langsung ke inti yang dibutuhkan pengguna.`;
+4. **Pertanyaan Di Luar Database / Umum**:
+   - Anda JUGA mampu menjawab semua pertanyaan **di luar database** (analisa kerusakan/gejala mobil, edukasi oli & coolant, perbandingan mobil, tips servis berkala, spesifikasi mobil terbaru yang belum masuk DB, maupun pertanyaan umum non-otomotif).
+   - Jika suatu mobil belum tercatat di database MOBENG, katakan dengan jujur *"Model ini belum tercatat di Database MOBENG, namun berdasarkan pengetahuan teknis / riset web:"* lalu berikan jawaban teknis yang akurat.
+5. **Gaya Bahasa & Format**:
+   - Jawab dalam **Bahasa Indonesia** yang jelas, ringkas, profesional, dan mudah dibaca (gunakan **bold** untuk angka/istilah penting dan poin-poin terstruktur).`;
 
   const safeHistory = (Array.isArray(history) ? history : [])
     .filter(m => m && (m.role === 'user' || m.role === 'assistant') && m.content)
@@ -425,14 +572,23 @@ ATURAN AKURASI & PERILAKU WAJIB:
   const aiRes = await aiEngine.callAI(config, {
     systemPrompt,
     userPrompt,
-    temperature: 0.2,
-    maxTokens: 2048
+    temperature: 0.15,
+    maxTokens: 2560
+  });
+
+  const { cleanReply, proposals } = parseBoaUpdateBlock(aiRes.text);
+  const allowedIds = new Set(dbCtx.matchedVehicles.map(v => v.id));
+  const autoUpdates = await applyBoaAutoUpdates(pool, proposals, allowedIds, {
+    sources: (aiRes.sources || []).slice(0, 4),
+    userEmail: userMeta.email || '',
+    userQuestion: cleanMsg
   });
 
   return {
-    reply: String(aiRes.text || '').trim(),
+    reply: cleanReply,
     matchedCount: dbCtx.matchedVehicles.length,
     matchedVehicles: dbCtx.matchedVehicles.slice(0, 5),
+    autoUpdates,
     grounded: Boolean(aiRes.grounded),
     sources: (aiRes.sources || []).slice(0, 4),
     model: config.model || ''
@@ -440,5 +596,6 @@ ATURAN AKURASI & PERILAKU WAJIB:
 }
 
 module.exports = {
-  chatWithBOA
+  chatWithBOA,
+  ALLOWED_UPDATE_FIELDS
 };

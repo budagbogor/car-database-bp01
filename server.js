@@ -1131,11 +1131,130 @@ app.post('/api/chat/boa', requireAuth, async (req, res) => {
         error: 'Otak AI belum dikonfigurasi. Minta Admin/Super Admin untuk mengisi API Key di menu Otak AI terlebih dahulu.'
       });
     }
-    const result = await boaChat.chatWithBOA(pool, cfg, String(message).trim(), Array.isArray(history) ? history : []);
+    const result = await boaChat.chatWithBOA(
+      pool,
+      cfg,
+      String(message).trim(),
+      Array.isArray(history) ? history : [],
+      { email: req.user?.email || '' }
+    );
     res.json(result);
   } catch (e) {
     console.error('[BOA Chat Error]', e);
     res.status(500).json({ error: e.message || 'Gagal menghubungi BOA AI.' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LOG PERUBAHAN DATABASE INISIATIF BOA AI (KHUSUS SUPER ADMIN)
+// ─────────────────────────────────────────────────────────────────────────────
+app.get('/api/ai/change-logs', requireSuperAdmin, async (req, res) => {
+  try {
+    const statusFilter = String(req.query.status || 'all').trim();
+    const validStatuses = ['auto_applied', 'confirmed', 'reverted'];
+    const whereClause = validStatuses.includes(statusFilter) ? 'WHERE status = $1' : '';
+    const params = validStatuses.includes(statusFilter) ? [statusFilter] : [];
+
+    const [logsRes, countRes] = await Promise.all([
+      pool.query(
+        `SELECT * FROM ai_change_logs ${whereClause} ORDER BY created_at DESC LIMIT 150`,
+        params
+      ),
+      pool.query(`
+        SELECT
+          COUNT(*) FILTER (WHERE status = 'auto_applied')::int AS pending,
+          COUNT(*) FILTER (WHERE status = 'confirmed')::int AS confirmed,
+          COUNT(*) FILTER (WHERE status = 'reverted')::int AS reverted,
+          COUNT(*)::int AS total
+        FROM ai_change_logs
+      `)
+    ]);
+
+    res.json({
+      logs: logsRes.rows,
+      counts: countRes.rows[0] || { pending: 0, confirmed: 0, reverted: 0, total: 0 }
+    });
+  } catch (e) {
+    console.error('[AI Change Logs Error]', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.post('/api/ai/change-logs/:id/confirm', requireSuperAdmin, async (req, res) => {
+  try {
+    const logId = parseInt(req.params.id, 10);
+    const { rows } = await pool.query(
+      `UPDATE ai_change_logs
+       SET status = 'confirmed', reviewed_by = $1, reviewed_at = NOW()
+       WHERE id = $2 AND status = 'auto_applied'
+       RETURNING *`,
+      [req.user.email, logId]
+    );
+    if (!rows.length) {
+      return res.status(404).json({ error: 'Log tidak ditemukan atau sudah ditinjau sebelumnya.' });
+    }
+    res.json({ message: 'Perubahan AI telah dikonfirmasi.', log: rows[0] });
+  } catch (e) {
+    console.error('[Confirm AI Log Error]', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.post('/api/ai/change-logs/:id/revert', requireSuperAdmin, async (req, res) => {
+  const logId = parseInt(req.params.id, 10);
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const logRes = await client.query('SELECT * FROM ai_change_logs WHERE id = $1 FOR UPDATE', [logId]);
+    if (!logRes.rows.length) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Log perubahan tidak ditemukan.' });
+    }
+    const log = logRes.rows[0];
+    if (log.status === 'reverted') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Perubahan ini sudah pernah dibatalkan (rollback).' });
+    }
+    if (!log.kendaraan_id) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Data kendaraan terkait sudah tidak ada di database.' });
+    }
+
+    const oldVals = log.old_values && typeof log.old_values === 'object' ? log.old_values : {};
+    const setClauses = [];
+    const params = [];
+    for (const [col, val] of Object.entries(oldVals)) {
+      if (!boaChat.ALLOWED_UPDATE_FIELDS.has(col)) continue;
+      params.push(val === '' ? null : val);
+      setClauses.push(`${col} = $${params.length}`);
+    }
+
+    if (setClauses.length) {
+      params.push(log.kendaraan_id);
+      await client.query(
+        `UPDATE kendaraan SET ${setClauses.join(', ')}, updated_at = NOW() WHERE id = $${params.length}`,
+        params
+      );
+    }
+
+    const updLog = await client.query(
+      `UPDATE ai_change_logs
+       SET status = 'reverted', reviewed_by = $1, reviewed_at = NOW()
+       WHERE id = $2
+       RETURNING *`,
+      [req.user.email, logId]
+    );
+    await client.query('COMMIT');
+    res.json({
+      message: `Perubahan pada ${log.merek} ${log.model} berhasil dibatalkan (rollback ke data sebelumnya).`,
+      log: updLog.rows[0]
+    });
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    console.error('[Revert AI Log Error]', e);
+    res.status(500).json({ error: e.message });
+  } finally {
+    client.release();
   }
 });
 
