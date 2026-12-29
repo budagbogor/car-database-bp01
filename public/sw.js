@@ -1,10 +1,11 @@
 'use strict';
 
-const CACHE_NAME = 'mobeng-car-db-v1';
+const CACHE_NAME = 'mobeng-car-db-v2';
 const STATIC_ASSETS = [
   '/',
   '/manifest.webmanifest',
   '/login-bg.webp',
+  '/boa-logo.webp',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/apple-touch-icon.png'

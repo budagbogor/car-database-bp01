@@ -12,7 +12,7 @@ WORKDIR /app
 COPY --from=builder /app/node_modules ./node_modules
 
 # Copy application files
-COPY server.js db.js aiEngine.js auth.js ./
+COPY server.js db.js aiEngine.js auth.js boaChat.js ./
 COPY public/ ./public/
 COPY sql/ ./sql/
 COPY scripts/ ./scripts/

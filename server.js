@@ -7,6 +7,7 @@ const path     = require('path');
 const pool     = require('./db');
 const aiEngine = require('./aiEngine');
 const auth     = require('./auth');
+const boaChat  = require('./boaChat');
 
 const app  = express();
 const PORT = process.env.PORT || 3000;
@@ -1098,6 +1099,43 @@ app.delete('/api/users/:id', requireSuperAdmin, async (req, res) => {
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: e.message });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BOA — AI CHATBOT CERDAS (DATABASE MOBENG + UMUM / GROUNDED WEB)
+// ─────────────────────────────────────────────────────────────────────────────
+app.get('/api/chat/boa/status', requireAuth, async (_req, res) => {
+  try {
+    const cfg = await getSavedAiConfig();
+    res.json({
+      ready: Boolean(cfg.api_key && cfg.api_key.trim()),
+      provider: cfg.provider,
+      model: cfg.model,
+      grounded: Boolean(cfg.enable_grounding)
+    });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.post('/api/chat/boa', requireAuth, async (req, res) => {
+  try {
+    const { message, history } = req.body || {};
+    if (!message || !String(message).trim()) {
+      return res.status(400).json({ error: 'Pesan tidak boleh kosong.' });
+    }
+    const cfg = await getSavedAiConfig();
+    if (!cfg.api_key || !cfg.api_key.trim()) {
+      return res.status(400).json({
+        error: 'Otak AI belum dikonfigurasi. Minta Admin/Super Admin untuk mengisi API Key di menu Otak AI terlebih dahulu.'
+      });
+    }
+    const result = await boaChat.chatWithBOA(pool, cfg, String(message).trim(), Array.isArray(history) ? history : []);
+    res.json(result);
+  } catch (e) {
+    console.error('[BOA Chat Error]', e);
+    res.status(500).json({ error: e.message || 'Gagal menghubungi BOA AI.' });
   }
 });
 

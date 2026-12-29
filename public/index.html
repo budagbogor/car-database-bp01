@@ -497,6 +497,217 @@
     .pwa-install-btn{padding:8px 10px;font-size:10.5px;}
   }
 
+  /* ── BOA AI CHATBOT FLOATING WIDGET ───────────────────────────────── */
+  .boa-fab{
+    position:fixed;bottom:22px;right:22px;z-index:140;
+    display:inline-flex;align-items:center;gap:10px;
+    padding:6px 15px 6px 6px;
+    background:linear-gradient(145deg, rgba(22,28,36,.95) 0%, rgba(14,18,24,.98) 100%);
+    border:1.5px solid rgba(118,235,52,.55);
+    border-radius:999px;
+    color:#f8fafc;cursor:pointer;
+    box-shadow:0 12px 34px rgba(0,0,0,.62), 0 0 18px rgba(118,235,52,.18);
+    transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  }
+  .boa-fab:hover{
+    transform:translateY(-2px) scale(1.02);
+    border-color:rgba(118,235,52,.9);
+    box-shadow:0 16px 40px rgba(0,0,0,.7), 0 0 24px rgba(118,235,52,.32);
+  }
+  .boa-fab-avatar-wrap{
+    position:relative;width:44px;height:44px;border-radius:50%;
+    background:#ffffff;padding:2px;flex-shrink:0;
+    box-shadow:0 2px 10px rgba(0,0,0,.35);
+  }
+  .boa-fab-avatar{
+    width:100%;height:100%;border-radius:50%;object-fit:contain;display:block;
+  }
+  .boa-online-dot{
+    position:absolute;bottom:0;right:0;width:11px;height:11px;border-radius:50%;
+    background:#4ade80;border:2px solid #14181f;
+    box-shadow:0 0 8px #4ade80;
+  }
+  .boa-fab-label{
+    display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;
+  }
+  .boa-fab-name{
+    font-family:'Oswald',sans-serif;font-size:15px;font-weight:700;
+    letter-spacing:.06em;color:#ffffff;
+  }
+  .boa-fab-sub{
+    font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:#86efac;
+    letter-spacing:.04em;
+  }
+  .boa-window{
+    position:fixed;bottom:88px;right:22px;z-index:150;
+    width:min(430px, calc(100vw - 24px));
+    height:min(620px, calc(100vh - 116px));
+    display:none;flex-direction:column;
+    background:linear-gradient(165deg, rgba(22,26,32,.97) 0%, rgba(14,17,22,.98) 100%);
+    backdrop-filter:blur(18px) saturate(140%);
+    -webkit-backdrop-filter:blur(18px) saturate(140%);
+    border:1px solid rgba(118,235,52,.38);
+    border-radius:18px;
+    box-shadow:0 26px 70px rgba(0,0,0,.78), inset 0 1px 0 rgba(255,255,255,.12);
+    overflow:hidden;
+  }
+  .boa-window.open{display:flex;animation:boaPop .2s cubic-bezier(.22,1,.36,1);}
+  @keyframes boaPop{
+    from{opacity:0;transform:translateY(14px) scale(.97);}
+    to{opacity:1;transform:translateY(0) scale(1);}
+  }
+  .boa-header{
+    display:flex;align-items:center;gap:11px;
+    padding:13px 15px;
+    background:rgba(10,13,18,.78);
+    border-bottom:1px solid rgba(255,255,255,.09);
+  }
+  .boa-header-avatar{
+    width:40px;height:40px;border-radius:50%;
+    background:#ffffff;padding:2px;object-fit:contain;flex-shrink:0;
+    border:1.5px solid rgba(118,235,52,.65);
+  }
+  .boa-header-info{flex:1;min-width:0;}
+  .boa-header-title{
+    display:flex;align-items:center;gap:7px;
+    font-family:'Oswald',sans-serif;font-size:17px;font-weight:700;
+    letter-spacing:.06em;color:#fff;line-height:1.1;
+  }
+  .boa-badge{
+    font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;
+    padding:2px 6px;border-radius:999px;
+    background:rgba(74,222,128,.16);color:#86efac;
+    border:1px solid rgba(74,222,128,.35);letter-spacing:.06em;
+  }
+  .boa-header-sub{
+    font-size:11px;color:var(--muted);margin-top:2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .boa-header-actions{display:flex;gap:6px;flex-shrink:0;}
+  .boa-icon-btn{
+    width:30px;height:30px;border-radius:8px;
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+    color:var(--muted);cursor:pointer;font-size:13px;
+    display:inline-flex;align-items:center;justify-content:center;
+    transition:all .15s;
+  }
+  .boa-icon-btn:hover{color:#fff;border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.1);}
+  .boa-messages{
+    flex:1;overflow-y:auto;padding:14px 14px 10px;
+    display:flex;flex-direction:column;gap:12px;
+    scroll-behavior:smooth;
+  }
+  .boa-msg{display:flex;gap:8px;align-items:flex-end;max-width:100%;}
+  .boa-msg.user{justify-content:flex-end;}
+  .boa-msg-avatar{
+    width:28px;height:28px;border-radius:50%;background:#fff;padding:1.5px;
+    object-fit:contain;flex-shrink:0;border:1px solid rgba(118,235,52,.45);
+  }
+  .boa-bubble{
+    max-width:85%;padding:10px 13px;border-radius:14px;
+    font-size:12.5px;line-height:1.55;word-wrap:break-word;
+  }
+  .boa-msg.assistant .boa-bubble{
+    background:rgba(34,39,46,.9);
+    border:1px solid rgba(255,255,255,.09);
+    border-bottom-left-radius:4px;
+    color:#edf2f7;
+  }
+  .boa-msg.user .boa-bubble{
+    background:linear-gradient(135deg, #f2a900 0%, #d99100 100%);
+    color:#111317;font-weight:500;
+    border-bottom-right-radius:4px;
+  }
+  .boa-bubble p{margin:0 0 7px;}
+  .boa-bubble p:last-child{margin-bottom:0;}
+  .boa-bubble ul,.boa-bubble ol{margin:4px 0 7px 18px;padding:0;}
+  .boa-bubble li{margin-bottom:3px;}
+  .boa-bubble code{
+    font-family:'IBM Plex Mono',monospace;font-size:11.5px;
+    background:rgba(0,0,0,.35);padding:1px 5px;border-radius:4px;color:#fcd34d;
+  }
+  .boa-bubble strong{color:#ffffff;font-weight:600;}
+  .boa-msg.user .boa-bubble strong{color:#111317;}
+  .boa-meta-row{
+    display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;padding-top:7px;
+    border-top:1px solid rgba(255,255,255,.08);
+    font-family:'IBM Plex Mono',monospace;font-size:9.5px;
+  }
+  .boa-meta-pill{
+    padding:2px 7px;border-radius:999px;
+    background:rgba(118,235,52,.11);color:#86efac;
+    border:1px solid rgba(118,235,52,.28);
+  }
+  .boa-meta-pill.web{
+    background:rgba(124,193,255,.11);color:#93c5fd;
+    border-color:rgba(124,193,255,.28);
+  }
+  .boa-sources{
+    margin-top:6px;display:flex;flex-direction:column;gap:3px;
+    font-size:10.5px;
+  }
+  .boa-sources a{
+    color:#7cc1ff;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .boa-sources a:hover{text-decoration:underline;}
+  .boa-chips{
+    display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;
+  }
+  .boa-chip{
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);
+    color:rgba(234,231,225,.88);border-radius:999px;
+    padding:5px 10px;font-size:11px;cursor:pointer;text-align:left;
+    transition:all .15s;
+  }
+  .boa-chip:hover{
+    border-color:rgba(118,235,52,.65);background:rgba(118,235,52,.1);color:#fff;
+  }
+  .boa-typing{
+    display:inline-flex;align-items:center;gap:5px;padding:3px 2px;
+    font-size:11.5px;color:var(--muted);
+  }
+  .boa-dots{display:inline-flex;gap:3px;}
+  .boa-dots span{
+    width:6px;height:6px;border-radius:50%;background:#4ade80;
+    animation:boaBounce 1.2s infinite ease-in-out;
+  }
+  .boa-dots span:nth-child(2){animation-delay:.18s;}
+  .boa-dots span:nth-child(3){animation-delay:.36s;}
+  @keyframes boaBounce{
+    0%,80%,100%{opacity:.28;transform:translateY(0);}
+    40%{opacity:1;transform:translateY(-4px);}
+  }
+  .boa-input-bar{
+    display:flex;align-items:flex-end;gap:8px;
+    padding:10px 12px;
+    background:rgba(10,13,18,.86);
+    border-top:1px solid rgba(255,255,255,.09);
+  }
+  .boa-input{
+    flex:1;min-height:40px;max-height:110px;resize:none;
+    background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.15);
+    border-radius:11px;padding:9px 12px;
+    color:#f8fafc;font-family:'Inter',sans-serif;font-size:12.5px;line-height:1.4;
+    outline:none;transition:border-color .15s;
+  }
+  .boa-input:focus{border-color:rgba(118,235,52,.7);}
+  .boa-send-btn{
+    height:40px;padding:0 14px;border:none;border-radius:11px;
+    background:linear-gradient(135deg, #4ade80 0%, #22c55e 100%);
+    color:#0b130e;font-family:'IBM Plex Mono',monospace;font-size:11.5px;font-weight:700;
+    letter-spacing:.04em;cursor:pointer;flex-shrink:0;
+    transition:filter .15s, transform .12s;
+  }
+  .boa-send-btn:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px);}
+  .boa-send-btn:disabled{opacity:.5;cursor:not-allowed;}
+  @media(max-width:540px){
+    .boa-fab{bottom:16px;right:14px;padding:5px;border-radius:50%;}
+    .boa-fab-label{display:none;}
+    .boa-fab-avatar-wrap{width:48px;height:48px;}
+    .boa-window{inset:10px;width:auto;height:auto;bottom:10px;right:10px;border-radius:16px;}
+  }
+
   /* ── CONTROLS ──────────────────────────────────────────────────────── */
   .controls{
     position:sticky;top:0;z-index:40;
@@ -1201,6 +1412,40 @@
 <footer>
   <strong>Catatan:</strong> Data dikompilasi dari manual pemilik, situs resmi pabrikan, dan sumber teknis bengkel untuk referensi cepat. Kapasitas oli dapat berbeda antar varian — selalu cocokkan dengan buku manual kendaraan Anda. Untuk PS: mobil EPS tidak memiliki reservoir fluida terpisah. Data disimpan di <strong>PostgreSQL Sumopod</strong> dan diakses via REST API.
 </footer>
+
+<!-- ══ BOA AI CHATBOT FLOATING WIDGET ══════════════════════════════════════ -->
+<button class="boa-fab" id="boaFab" type="button" aria-label="Buka BOA AI Assistant">
+  <span class="boa-fab-avatar-wrap">
+    <img class="boa-fab-avatar" src="/boa-logo.webp" alt="BOA" width="44" height="44" loading="lazy">
+    <span class="boa-online-dot"></span>
+  </span>
+  <span class="boa-fab-label">
+    <span class="boa-fab-name">TANYA BOA</span>
+    <span class="boa-fab-sub">AI Database &amp; Otomotif</span>
+  </span>
+</button>
+
+<section class="boa-window" id="boaWindow" aria-label="BOA AI Chatbot">
+  <div class="boa-header">
+    <img class="boa-header-avatar" src="/boa-logo.webp" alt="BOA" width="40" height="40">
+    <div class="boa-header-info">
+      <div class="boa-header-title">
+        <span>BOA</span>
+        <span class="boa-badge">AI ASSISTANT</span>
+      </div>
+      <div class="boa-header-sub" id="boaHeaderSub">Database MOBENG &amp; Pengetahuan Otomotif</div>
+    </div>
+    <div class="boa-header-actions">
+      <button class="boa-icon-btn" id="boaResetBtn" type="button" title="Mulai percakapan baru">↺</button>
+      <button class="boa-icon-btn" id="boaCloseBtn" type="button" title="Tutup BOA">✕</button>
+    </div>
+  </div>
+  <div class="boa-messages" id="boaMessages"></div>
+  <form class="boa-input-bar" id="boaForm">
+    <textarea class="boa-input" id="boaInput" rows="1" placeholder="Tanya BOA tentang oli, coolant, mobil, atau hal lainnya…"></textarea>
+    <button class="boa-send-btn" id="boaSendBtn" type="submit">Kirim</button>
+  </form>
+</section>
 </div><!-- /#appShell -->
 
 <!-- ══ MODAL DETAIL ══════════════════════════════════════════════════════════ -->
@@ -3295,6 +3540,245 @@ if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
   if (!isPwaInstalled()) {
     setTimeout(() => showPwaBanner(), 900);
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════════
+// BOA — AI CHATBOT (DATABASE MOBENG + UMUM)
+// ═══════════════════════════════════════════════════════════════════════
+let boaHistory = [];
+let boaBusy = false;
+let boaStatusLoaded = false;
+
+const BOA_QUICK_PROMPTS = [
+  'Oli mesin & kapasitas Innova Zenix?',
+  'Berapa total mobil & merek di database?',
+  'Coolant & baterai traksi BYD Atto 3?',
+  'Apa bedanya oli 0W-20 dan 5W-30?'
+];
+
+function escapeBoaHtml(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function formatBoaMarkdown(text) {
+  const safe = escapeBoaHtml(text);
+  const lines = safe.split(/\r?\n/);
+  let html = '';
+  let inUl = false;
+  let inOl = false;
+
+  const inlineFmt = (str) => str
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+
+  const closeLists = () => {
+    if (inUl) { html += '</ul>'; inUl = false; }
+    if (inOl) { html += '</ol>'; inOl = false; }
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) {
+      closeLists();
+      continue;
+    }
+    const ulMatch = line.match(/^[-*•]\s+(.*)$/);
+    const olMatch = line.match(/^\d+[.)]\s+(.*)$/);
+    const hMatch = line.match(/^#{1,4}\s+(.*)$/);
+
+    if (ulMatch) {
+      if (inOl) { html += '</ol>'; inOl = false; }
+      if (!inUl) { html += '<ul>'; inUl = true; }
+      html += `<li>${inlineFmt(ulMatch[1])}</li>`;
+    } else if (olMatch) {
+      if (inUl) { html += '</ul>'; inUl = false; }
+      if (!inOl) { html += '<ol>'; inOl = true; }
+      html += `<li>${inlineFmt(olMatch[1])}</li>`;
+    } else if (hMatch) {
+      closeLists();
+      html += `<p><strong>${inlineFmt(hMatch[1])}</strong></p>`;
+    } else {
+      closeLists();
+      html += `<p>${inlineFmt(line)}</p>`;
+    }
+  }
+  closeLists();
+  return html || `<p>${inlineFmt(safe)}</p>`;
+}
+
+function renderBoaWelcome() {
+  const box = document.getElementById('boaMessages');
+  box.innerHTML = `
+    <div class="boa-msg assistant">
+      <img class="boa-msg-avatar" src="/boa-logo.webp" alt="BOA">
+      <div class="boa-bubble">
+        <p>Halo! Saya <strong>BOA</strong>, asisten AI pintar untuk <strong>MOBENG Car Database</strong>.</p>
+        <p>Saya bisa membaca seluruh database kendaraan (oli mesin, transmisi, coolant, baterai traksi, ban, rem, gardan, statistik merek) sekaligus menjawab pertanyaan otomotif maupun umum di luar database.</p>
+        <div class="boa-chips">
+          ${BOA_QUICK_PROMPTS.map(q => `<button type="button" class="boa-chip" onclick="sendBoaQuick(${JSON.stringify(q).replace(/"/g, '&quot;')})">${escapeBoaHtml(q)}</button>`).join('')}
+        </div>
+      </div>
+    </div>`;
+}
+
+function appendBoaMessage(role, content, meta = null) {
+  const box = document.getElementById('boaMessages');
+  const wrap = document.createElement('div');
+  wrap.className = `boa-msg ${role}`;
+
+  let metaHtml = '';
+  if (role === 'assistant' && meta) {
+    const pills = [];
+    if (meta.matchedCount > 0) {
+      pills.push(`<span class="boa-meta-pill">📦 ${meta.matchedCount} data DB direferensikan</span>`);
+    } else {
+      pills.push(`<span class="boa-meta-pill">📊 Statistik DB &amp; Pengetahuan AI</span>`);
+    }
+    if (meta.grounded) {
+      pills.push(`<span class="boa-meta-pill web">🌐 Web Grounded</span>`);
+    }
+    let srcHtml = '';
+    if (Array.isArray(meta.sources) && meta.sources.length) {
+      srcHtml = `<div class="boa-sources">${meta.sources.map(s => {
+        const u = escapeBoaHtml(s.url || s.uri || '');
+        const t = escapeBoaHtml(s.title || u);
+        return u ? `<a href="${u}" target="_blank" rel="noopener noreferrer">↗ ${t}</a>` : '';
+      }).join('')}</div>`;
+    }
+    metaHtml = `<div class="boa-meta-row">${pills.join('')}</div>${srcHtml}`;
+  }
+
+  wrap.innerHTML = role === 'assistant'
+    ? `<img class="boa-msg-avatar" src="/boa-logo.webp" alt="BOA"><div class="boa-bubble">${formatBoaMarkdown(content)}${metaHtml}</div>`
+    : `<div class="boa-bubble">${escapeBoaHtml(content).replace(/\n/g, '<br>')}</div>`;
+
+  box.appendChild(wrap);
+  box.scrollTop = box.scrollHeight;
+}
+
+function showBoaTyping() {
+  const box = document.getElementById('boaMessages');
+  const el = document.createElement('div');
+  el.className = 'boa-msg assistant';
+  el.id = 'boaTypingRow';
+  el.innerHTML = `
+    <img class="boa-msg-avatar" src="/boa-logo.webp" alt="BOA">
+    <div class="boa-bubble">
+      <div class="boa-typing">
+        <span class="boa-dots"><span></span><span></span><span></span></span>
+        <span>BOA sedang membaca database…</span>
+      </div>
+    </div>`;
+  box.appendChild(el);
+  box.scrollTop = box.scrollHeight;
+}
+
+function removeBoaTyping() {
+  const el = document.getElementById('boaTypingRow');
+  if (el) el.remove();
+}
+
+async function checkBoaStatus() {
+  if (boaStatusLoaded) return;
+  try {
+    const st = await apiFetch('/api/chat/boa/status');
+    boaStatusLoaded = true;
+    const sub = document.getElementById('boaHeaderSub');
+    if (st.ready) {
+      sub.textContent = `Aktif · ${st.model || st.provider}${st.grounded ? ' · Web Grounded' : ''}`;
+    } else {
+      sub.textContent = 'Otak AI belum diatur oleh Admin';
+    }
+  } catch (_) {}
+}
+
+function toggleBoaWindow(forceOpen) {
+  const win = document.getElementById('boaWindow');
+  const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : !win.classList.contains('open');
+  if (shouldOpen) {
+    win.classList.add('open');
+    if (!document.getElementById('boaMessages').children.length) {
+      renderBoaWelcome();
+    }
+    checkBoaStatus();
+    setTimeout(() => document.getElementById('boaInput').focus(), 120);
+  } else {
+    win.classList.remove('open');
+  }
+}
+
+async function sendBoaMessage(text) {
+  const msg = String(text || '').trim();
+  if (!msg || boaBusy) return;
+  boaBusy = true;
+
+  const input = document.getElementById('boaInput');
+  const sendBtn = document.getElementById('boaSendBtn');
+  input.value = '';
+  input.style.height = 'auto';
+  sendBtn.disabled = true;
+
+  appendBoaMessage('user', msg);
+  const historyToSend = boaHistory.slice(-10);
+  boaHistory.push({ role: 'user', content: msg });
+
+  showBoaTyping();
+  try {
+    const res = await apiFetch('/api/chat/boa', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: msg, history: historyToSend })
+    });
+    removeBoaTyping();
+    const replyText = res.reply || 'Maaf, BOA tidak menerima jawaban dari model AI.';
+    appendBoaMessage('assistant', replyText, {
+      matchedCount: res.matchedCount || 0,
+      grounded: res.grounded,
+      sources: res.sources || []
+    });
+    boaHistory.push({ role: 'assistant', content: replyText });
+  } catch (err) {
+    removeBoaTyping();
+    appendBoaMessage('assistant', `⚠️ **Gagal memproses pertanyaan:** ${err.message}`);
+  } finally {
+    boaBusy = false;
+    sendBtn.disabled = false;
+    input.focus();
+  }
+}
+
+function sendBoaQuick(q) {
+  sendBoaMessage(q);
+}
+
+document.getElementById('boaFab').addEventListener('click', () => toggleBoaWindow());
+document.getElementById('boaCloseBtn').addEventListener('click', () => toggleBoaWindow(false));
+document.getElementById('boaResetBtn').addEventListener('click', () => {
+  boaHistory = [];
+  renderBoaWelcome();
+  toast('Percakapan BOA dimulai ulang.');
+});
+
+document.getElementById('boaForm').addEventListener('submit', e => {
+  e.preventDefault();
+  sendBoaMessage(document.getElementById('boaInput').value);
+});
+
+const boaInputEl = document.getElementById('boaInput');
+boaInputEl.addEventListener('input', () => {
+  boaInputEl.style.height = 'auto';
+  boaInputEl.style.height = Math.min(boaInputEl.scrollHeight, 110) + 'px';
+});
+boaInputEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendBoaMessage(boaInputEl.value);
   }
 });
 
