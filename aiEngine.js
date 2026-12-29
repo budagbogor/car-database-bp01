@@ -174,9 +174,12 @@ function normalizeBrandName(brand) {
   return raw.toUpperCase();
 }
 
-function normKey(str) {
-  return String(str || '')
-    .toLowerCase()
+function normKey(str, merek = '') {
+  let s = String(str || '').trim().toLowerCase();
+  const b = String(merek || '').trim().toLowerCase();
+  if (b && s.startsWith(b + ' ')) s = s.slice(b.length).trim();
+  if (b === 'mercedes' && s.startsWith('mercedes-benz ')) s = s.slice('mercedes-benz '.length).trim();
+  return s
     .replace(/^(all new|the new|grand new|new|all-new)\s+/i, '')
     .replace(/[^a-z0-9]/g, '');
 }
@@ -542,7 +545,7 @@ async function discoverMissingVehicles(config, existingRows, options = {}) {
     const b = String(r.merek || '').trim();
     const bKey = b.toUpperCase();
     existingBrandSet.add(bKey);
-    existingPairSet.add(`${normKey(b)}|${normKey(r.model)}`);
+    existingPairSet.add(`${normKey(b)}|${normKey(r.model, b)}`);
     if (!brandMap.has(bKey)) brandMap.set(bKey, new Set());
     brandMap.get(bKey).add(r.model);
   }
@@ -618,7 +621,7 @@ Lakukan grounded web research sekarang dan kembalikan JSON berisi merek/model/va
     const model = String(item.model || '').trim();
     if (!merek || !model) continue;
 
-    const pairKey = `${normKey(merek)}|${normKey(model)}`;
+    const pairKey = `${normKey(merek)}|${normKey(model, merek)}`;
     if (existingPairSet.has(pairKey) || seenCandidate.has(pairKey)) continue;
     seenCandidate.add(pairKey);
 
